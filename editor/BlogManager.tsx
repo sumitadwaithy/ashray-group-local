@@ -84,8 +84,8 @@ const BlogManager: React.FC<BlogManagerProps> = ({
   return (
     <div className="w-full">
           {/* Main Header & New Post Button */}
-          <div className="flex items-center gap-5 mb-6">
-            <h1 className="text-3xl font-light text-slate-900 tracking-tight">Posts</h1>
+          <div className="flex items-center gap-5 mb-6 max-sm:flex-col max-sm:items-start max-sm:gap-3">
+            <h1 className="text-3xl font-light text-slate-900 tracking-tight max-sm:text-2xl">Posts</h1>
             <Button 
               variant="secondary" 
               size="sm" 
@@ -97,9 +97,9 @@ const BlogManager: React.FC<BlogManagerProps> = ({
           </div>
 
           {/* Status Filters - Tab style */}
-          <div className="flex items-center text-[13px] mb-6 border-b border-slate-300/50 pb-1">
+          <div className="flex items-center text-[13px] mb-6 border-b border-slate-300/50 pb-1 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:pb-3">
 
-  <div className="flex items-center flex-wrap">
+  <div className="flex items-center flex-wrap max-sm:gap-x-3 max-sm:gap-y-1">
     {tabs.map((tab, idx) => (
       <React.Fragment key={tab.id}>
         <button
@@ -123,7 +123,7 @@ const BlogManager: React.FC<BlogManagerProps> = ({
         </button>
 
         {idx < tabs.length - 1 && (
-          <span className="mx-3 text-slate-300 pointer-events-none">|</span>
+          <span className="mx-3 text-slate-300 pointer-events-none max-sm:hidden">|</span>
         )}
       </React.Fragment>
     ))}
@@ -132,7 +132,7 @@ const BlogManager: React.FC<BlogManagerProps> = ({
   {/* RIGHT SIDE BUTTON */}
   <button
     onClick={onOpenLegal}
-     className="ml-auto mr-6 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-4 py-1.5 rounded-lg transition-all"
+     className="ml-auto mr-6 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-4 py-1.5 rounded-lg transition-all max-sm:ml-0 max-sm:mr-0 max-sm:py-2"
   >
     Legal Pages
   </button>
@@ -144,10 +144,10 @@ const BlogManager: React.FC<BlogManagerProps> = ({
           <div className="bg-white rounded-t-xl border border-slate-200 shadow-sm p-4 space-y-4">
 
             {/* ROW 1 — Filters + Search */}
-            <div className="flex items-center justify-between gap-4 flex-nowrap">
+            <div className="flex items-center justify-between gap-4 flex-nowrap max-sm:flex-col max-sm:items-stretch">
 
               {/* LEFT SIDE */}
-              <div className="flex items-center gap-2 flex-nowrap">
+              <div className="flex items-center gap-2 flex-nowrap max-sm:grid max-sm:grid-cols-1">
 
                 <select
                   className={`${selectClasses} min-w-[150px]`}
@@ -215,9 +215,9 @@ const BlogManager: React.FC<BlogManagerProps> = ({
               </div>
 
               {/* RIGHT SIDE — Search */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 max-sm:grid max-sm:grid-cols-1">
 
-                <div className="relative">
+                <div className="relative max-sm:min-w-0">
                   <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                     {ICONS.Search}
                   </div>
@@ -225,7 +225,7 @@ const BlogManager: React.FC<BlogManagerProps> = ({
                   <input
                     type="text"
                     placeholder="Search posts..."
-                    className="w-56 pl-10 pr-4 h-9 text-sm border border-slate-300 rounded focus:border-red-500 focus:ring-2 focus:ring-red-500/10 outline-none bg-[#fafafa]"
+                    className="w-56 pl-10 pr-4 h-9 text-sm border border-slate-300 rounded focus:border-red-500 focus:ring-2 focus:ring-red-500/10 outline-none bg-[#fafafa] max-sm:w-full"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -242,8 +242,8 @@ const BlogManager: React.FC<BlogManagerProps> = ({
             </div>
 
             {/* ROW 2 — Items Summary & Pagination */}
-            <div className="flex items-center justify-between text-[13px]">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between text-[13px] max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
+              <div className="flex items-center gap-2 max-sm:flex-wrap">
                 <span className="text-slate-500 font-semibold tracking-tight">
                   {tabs.find(t => t.id === currentTab)?.count ?? 0} items
                 </span>
@@ -254,7 +254,7 @@ const BlogManager: React.FC<BlogManagerProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 max-sm:overflow-x-auto">
                 <div className="flex items-center bg-white rounded-md border border-slate-200 overflow-hidden">
                   <button className="w-8 h-8 flex items-center justify-center text-slate-400" disabled>«</button>
                   <button className="w-8 h-8 flex items-center justify-center text-slate-400" disabled>‹</button>

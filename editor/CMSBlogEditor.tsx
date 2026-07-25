@@ -179,7 +179,7 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
 };
 
   return (
-    <div className="min-h-screen bg-transparent pb-20">
+    <div className="min-h-screen bg-transparent pb-20 max-sm:overflow-x-hidden max-sm:pb-16">
       {isEditingImage && tempImageSrc && (
         <ImageEditorModal 
           imageSrc={tempImageSrc} 
@@ -194,7 +194,7 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
 
 
       {/* Main Content Grid */}
-      <main className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 px-4">
+      <main className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 px-4 max-sm:px-0 max-sm:gap-6">
         <div className="lg:col-span-8 space-y-8">
           <section className="bg-white rounded-2xl overflow-hidden group transition-all border border-slate-200">
             {article.featuredImage ? (
@@ -218,11 +218,11 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
                 </div>
               </div>
             ) : (
-              <label className="flex flex-row items-center justify-center gap-6 h-32 cursor-pointer hover:bg-slate-50 transition-all border-2 border-dashed border-slate-100 m-2 rounded-xl">
+              <label className="flex flex-row items-center justify-center gap-6 h-32 cursor-pointer hover:bg-slate-50 transition-all border-2 border-dashed border-slate-100 m-2 rounded-xl max-sm:flex-col max-sm:gap-3 max-sm:h-auto max-sm:min-h-32 max-sm:p-4">
                 <div className="w-12 h-12 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center shadow-sm">
                   <span className="material-icons-outlined text-[24px]">add_photo_alternate</span>
                 </div>
-                <div className="text-left">
+                <div className="text-left max-sm:text-center">
                   <span className="block text-base font-bold text-slate-700">Set Featured Image</span>
                   <span className="block text-xs text-slate-400 mt-0.5 font-medium">Recommended: 1200x630px</span>
                 </div>
@@ -237,7 +237,7 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
               placeholder="Article Title..."
               value={article.title}
               onChange={(e) => setArticle(prev => ({ ...prev, title: e.target.value }))}
-              className="w-full text-4xl font-extrabold text-slate-900 placeholder:text-slate-200 focus:outline-none bg-transparent"
+              className="w-full text-4xl font-extrabold text-slate-900 placeholder:text-slate-200 focus:outline-none bg-transparent max-sm:text-2xl"
             />
            <div className="h-1 w-20 bg-red-600 rounded-full"></div>
           </div>
@@ -263,7 +263,7 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
         </div>
 
         <div className="lg:col-span-4 space-y-6">
-          <div className="sticky top-28 space-y-6">
+          <div className="sticky top-28 space-y-6 max-sm:static">
             <PublishingPanel 
               status={article.status}
               publishDate={article.publishDate}
@@ -302,7 +302,7 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
       </main>
 
       {saveToast && (
-        <div className="fixed bottom-10 right-10 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500 z-[8000]">
+        <div className="fixed bottom-10 right-10 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500 z-[8000] max-sm:bottom-4 max-sm:left-4 max-sm:right-4">
           <div className="w-8 h-8 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center">
             <span className="material-icons-outlined text-sm">check</span>
           </div>

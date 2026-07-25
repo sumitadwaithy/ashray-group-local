@@ -83,10 +83,10 @@ const handleQuickEdit = (id: string) => {
       </button>
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between mb-5 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
 
-        <div className="flex items-center gap-4">
-          <h1 className="text-3xl font-light text-slate-900 tracking-tight">
+        <div className="flex items-center gap-4 max-sm:flex-col max-sm:items-start max-sm:gap-3">
+          <h1 className="text-3xl font-light text-slate-900 tracking-tight max-sm:text-2xl">
             Pages
           </h1>
 
@@ -124,10 +124,10 @@ const handleQuickEdit = (id: string) => {
       {/* Action Bar */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
 
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch">
 
           {/* Bulk */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-1">
             <select
               value={bulkAction}
               onChange={(e) => setBulkAction(e.target.value)}
@@ -153,9 +153,9 @@ const handleQuickEdit = (id: string) => {
           </div>
 
           {/* Search */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-1">
 
-            <div className="relative">
+            <div className="relative max-sm:min-w-0">
               <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                 {ICONS.Search}
               </div>
@@ -163,7 +163,7 @@ const handleQuickEdit = (id: string) => {
               <input
                 type="text"
                 placeholder="Search pages..."
-                className="w-60 pl-10 pr-4 h-9 text-sm border border-slate-300 rounded focus:border-red-500 focus:ring-2 focus:ring-red-500/10 outline-none bg-[#fafafa]"
+                className="w-60 pl-10 pr-4 h-9 text-sm border border-slate-300 rounded focus:border-red-500 focus:ring-2 focus:ring-red-500/10 outline-none bg-[#fafafa] max-sm:w-full"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

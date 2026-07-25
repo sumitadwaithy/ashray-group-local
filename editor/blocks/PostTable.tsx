@@ -26,7 +26,71 @@ export const PostTable: React.FC<PostTableProps> = ({
 
   return (
     <div className="overflow-x-auto bg-white">
-      <table className="min-w-full divide-y divide-slate-200 text-left border-collapse">
+      <div className="hidden max-sm:block divide-y divide-slate-100">
+        {posts.map((post) => (
+          <div key={post.id} className="p-4">
+            <div className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={selectedIds?.includes(post.id) || false}
+                onChange={() => {
+                  if (!setSelectedIds) return;
+
+                  setSelectedIds(prev =>
+                    prev.includes(post.id)
+                      ? prev.filter(i => i !== post.id)
+                      : [...prev, post.id]
+                  );
+                }}
+                className="mt-1 w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 cursor-pointer"
+              />
+              <div className="min-w-0 flex-1">
+                <button
+                  onClick={() => onEdit(post.id)}
+                  className="block w-full text-left text-[14px] font-bold text-slate-900 hover:text-red-600 leading-snug"
+                >
+                  {post.title}
+                </button>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-500">
+                  <span className="font-medium text-red-600">{post.author}</span>
+                  <span>{post.status.charAt(0).toUpperCase() + post.status.slice(1)}</span>
+                  <span>{post.date}</span>
+                </div>
+                <div className="mt-2 text-[12px] text-slate-500">
+                  {post.categories && post.categories.length > 0 ? post.categories.join(', ') : 'No categories'}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px]">
+                  <button onClick={() => onEdit(post.id)} className="text-red-600 font-medium">Edit</button>
+                  <button onClick={() => onQuickEdit(post.id)} className="text-red-600 font-medium">Quick Edit</button>
+                  <button onClick={() => onTrash([post.id])} className="text-red-600 font-medium">Trash</button>
+                  <button onClick={() => onView(post.id)} className="text-red-600 font-medium">View</button>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <span
+                  className={`w-3 h-3 rounded-full shadow-sm ring-1 ring-black/5 ${
+                    post.seoScore === 'green'
+                      ? 'bg-green-500'
+                      : post.seoScore === 'orange'
+                      ? 'bg-orange-400'
+                      : 'bg-red-500'
+                  }`}
+                />
+                <span
+                  className={`w-3 h-3 rounded-full shadow-sm ring-1 ring-black/5 ${
+                    post.readabilityScore === 'green'
+                      ? 'bg-green-500'
+                      : post.readabilityScore === 'orange'
+                      ? 'bg-orange-400'
+                      : 'bg-red-500'
+                  }`}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <table className="min-w-full divide-y divide-slate-200 text-left border-collapse max-sm:hidden">
         <thead>
           <tr className="bg-slate-50 border-b border-slate-200">
             <th className="w-10 px-4 py-3">

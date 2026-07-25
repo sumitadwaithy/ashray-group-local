@@ -112,6 +112,10 @@ const Admin: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [activeTab]);
+
   // Fix: Adding missing state for SEO management
   const [selectedPage, setSelectedPage] = useState('Home');
   const [seoForm, setSeoForm] = useState({
@@ -1268,7 +1272,7 @@ const handlePreview = (id: string) => {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 flex relative">
+    <div className="min-h-screen bg-gray-50 flex relative max-sm:overflow-x-hidden">
       {/* Sidebar - Changed from Dark to White Theme */}
       <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 text-gray-800 flex flex-col ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-300`}>
         <div className="p-6 border-b border-gray-200"><h2 className="text-2xl font-bold font-playfair flex items-center gap-2"><span className="w-2 h-8 bg-red-600 rounded-full"></span>Ashray Group</h2></div>
@@ -1342,11 +1346,19 @@ const handlePreview = (id: string) => {
         </div>
       </div>
       </aside>
+      {isSidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={() => setIsSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+        />
+      )}
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 flex flex-col h-screen overflow-hidden">
-        <header className="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-8 z-30">
-          <div className="flex items-center gap-4"><button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="lg:hidden p-2 hover:bg-gray-100 rounded-lg"><Menu size={20} /></button><h2 className="text-xl font-bold text-gray-800 capitalize">
+      <main className="flex-1 lg:ml-64 flex flex-col h-screen overflow-hidden max-sm:min-w-0">
+        <header className="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-8 z-30 max-sm:px-4 max-sm:gap-3">
+          <div className="flex items-center gap-4 max-sm:min-w-0 max-sm:gap-3"><button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="lg:hidden p-2 hover:bg-gray-100 rounded-lg max-sm:shrink-0"><Menu size={20} /></button><h2 className="text-xl font-bold text-gray-800 capitalize max-sm:text-base max-sm:truncate">
             {{
               dashboard: 'Dashboard',
               leads: 'Lead Assignment',
@@ -1360,7 +1372,7 @@ const handlePreview = (id: string) => {
             }[activeTab]}
           </h2>
        </div>
-          <div className="flex items-center gap-4 relative">
+          <div className="flex items-center gap-4 relative max-sm:gap-2 max-sm:shrink-0">
             <button 
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)} 
               className={`p-2 rounded-full relative transition-colors ${isNotificationsOpen ? 'bg-red-50 text-red-600' : 'text-gray-400 hover:bg-gray-100'}`}
@@ -1373,7 +1385,7 @@ const handlePreview = (id: string) => {
             
             {/* Notification Dropdown */}
             {isNotificationsOpen && (
-              <div className="absolute top-12 right-0 w-80 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-fade-in origin-top-right">
+              <div className="absolute top-12 right-0 w-80 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-fade-in origin-top-right max-sm:w-[calc(100vw-2rem)]">
                 <div className="p-3 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
                   <h3 className="font-bold text-gray-800 text-sm">Notifications</h3>
                   <button onClick={() => setIsNotificationsOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={14}/></button>
@@ -1403,7 +1415,7 @@ const handlePreview = (id: string) => {
               </div>
             )}
 
-            <div className="h-8 w-px bg-gray-200"></div>
+            <div className="h-8 w-px bg-gray-200 max-sm:hidden"></div>
             {activeTab === 'blogs' && blogSaveHandler && (
               <button
                 onClick={blogSaveHandler}
@@ -1416,7 +1428,7 @@ const handlePreview = (id: string) => {
           </div>
         </header>
 
-      <div className="flex-1 overflow-y-auto overflow-x-visible p-8">
+      <div className="flex-1 overflow-y-auto overflow-x-visible p-8 max-sm:overflow-x-hidden max-sm:p-4">
 
         {activeTab === "dashboard" && (
           <AdminDashboard
@@ -1434,7 +1446,7 @@ const handlePreview = (id: string) => {
            <div className="space-y-6">
 
              {/* FILTERS */}
-             <div className="flex gap-2">
+             <div className="flex gap-2 max-sm:grid max-sm:grid-cols-2">
                <button
                  onClick={() => setLeadFilter('all')}
                  className={`px-4 py-2 rounded-lg text-sm font-medium ${
@@ -1461,7 +1473,7 @@ const handlePreview = (id: string) => {
              {/* TABLE */}
              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                <table className="w-full text-left text-sm">
-                 <thead className="bg-gray-50 uppercase text-gray-500 font-semibold border-b border-gray-100">
+                 <thead className="bg-gray-50 uppercase text-gray-500 font-semibold border-b border-gray-100 max-sm:hidden">
                    <tr>
                      <th className="p-4">Customer</th>
                      <th className="p-4">Contact</th>
@@ -1475,15 +1487,15 @@ const handlePreview = (id: string) => {
                  <tbody className="divide-y divide-gray-100">
                    {displayLeads.map(lead => (
                      <React.Fragment key={lead.id}>
-                     <tr className="hover:bg-gray-50">
+                     <tr className="hover:bg-gray-50 max-sm:block max-sm:p-4 max-sm:border-b max-sm:border-gray-100">
 
                      {/* CUSTOMER */}
-                      <td className="p-4 font-bold text-gray-900">
+                      <td className="p-4 font-bold text-gray-900 max-sm:block max-sm:p-0">
                         {lead.name}
                       </td>
 
                       {/* CONTACT */}
-                       <td className="p-4 text-sm space-y-1">
+                       <td className="p-4 text-sm space-y-1 max-sm:block max-sm:p-0 max-sm:mt-3">
                        <a href={`tel:${lead.phone}`} className="flex items-center gap-2 text-blue-600 hover:underline">
                           <Phone size={14}/> {lead.phone}
                        </a>
@@ -1495,7 +1507,7 @@ const handlePreview = (id: string) => {
                        </td>
 
                        {/* PROPERTY */}
-                        <td className="p-4 text-sm">
+                        <td className="p-4 text-sm max-sm:block max-sm:p-0 max-sm:mt-3">
                          {lead.propertyTitle ? (
                          <>
                             <div className="font-semibold text-blue-600">
@@ -1520,13 +1532,13 @@ const handlePreview = (id: string) => {
                       </td>
 
                       {/* SOURCE */}
-                     <td className="p-4 flex items-center gap-2 text-gray-600">
+                     <td className="p-4 flex items-center gap-2 text-gray-600 max-sm:p-0 max-sm:mt-3">
                         <SourceIcon source={lead.source}/>
                        {lead.source}
                      </td>
 
                       {/* STATUS */}
-                      <td className="p-4">
+                      <td className="p-4 max-sm:block max-sm:p-0 max-sm:mt-3">
                        <span
                           className={`px-2 py-1 rounded-full text-xs font-bold ${
                            lead.status === 'New Enquiry'
@@ -1549,7 +1561,7 @@ const handlePreview = (id: string) => {
                       </td>
 
                       {/* ASSIGN */}
-                      <td className="p-4 text-right">
+                      <td className="p-4 text-right max-sm:block max-sm:p-0 max-sm:mt-3 max-sm:text-left">
                        <select
                           className="w-full p-2 rounded border text-sm"
                           value={lead.assignedAgentId || ''}
@@ -1565,8 +1577,8 @@ const handlePreview = (id: string) => {
                     </tr>
 
                     {/* 🔴 ACTIVITY PANEL */}
-                    <tr className="bg-gray-50">
-                      <td colSpan={6} className="px-6 pb-4">
+                    <tr className="bg-gray-50 max-sm:block max-sm:border-b max-sm:border-gray-100">
+                      <td colSpan={6} className="px-6 pb-4 max-sm:block max-sm:px-4 max-sm:py-3">
 
                         {!lead.activity?.length && (
                           <div className="text-xs text-gray-400 italic">
@@ -1594,9 +1606,9 @@ const handlePreview = (id: string) => {
                          : 'bg-gray-100 text-gray-700';
 
                       return (
-                       <div key={a.id} className="text-xs flex items-center gap-3 py-1">
+                       <div key={a.id} className="text-xs flex items-center gap-3 py-1 max-sm:flex-wrap max-sm:gap-2">
 
-                         <span className="font-semibold text-gray-500 whitespace-nowrap">
+                         <span className="font-semibold text-gray-500 whitespace-nowrap max-sm:whitespace-normal">
                             {new Date(a.date).toLocaleString()}
                           </span>
 
@@ -1712,14 +1724,14 @@ const handlePreview = (id: string) => {
 
           {activeTab === 'properties' && hasPermission('manage_properties') && (
             <div className="space-y-6">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
                  <h2 className="text-lg font-bold text-gray-800">Inventory Intelligence</h2>
                  <button onClick={() => { resetPropertyForm(); setIsAddModalOpen(true); }} className="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm"><Plus size={16}/> Add Plot</button>
               </div>
 
               <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-gray-50 uppercase text-gray-500 font-semibold border-b border-gray-100">
+                  <thead className="bg-gray-50 uppercase text-gray-500 font-semibold border-b border-gray-100 max-sm:hidden">
                     <tr>
                       <th className="p-4">Property</th>
                       <th className="p-4">Inventory Status</th>
@@ -1730,15 +1742,16 @@ const handlePreview = (id: string) => {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {properties.map(p => (
-                      <tr key={p.id} className="hover:bg-gray-50">
-                        <td className="p-4 flex items-center gap-3">
+                      <tr key={p.id} className="hover:bg-gray-50 max-sm:block max-sm:p-4 max-sm:border-b max-sm:border-gray-100">
+                        <td className="p-4 flex items-center gap-3 max-sm:p-0">
                           <img src={p.images[0]} className="w-10 h-10 rounded object-cover" alt=""/>
                           <div>
                               <div className="font-bold text-gray-900">{p.title}</div>
                               <div className="text-xs text-gray-500">{p.locality}</div>
                           </div>
                         </td>
-                        <td className="p-4">
+                        <td className="p-4 max-sm:block max-sm:p-0 max-sm:mt-4">
+                            <span className="hidden max-sm:block text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-2">Inventory Status</span>
                             {p.inventory && p.inventory.length > 0 ? (
                                 <div className="text-xs space-y-1">
                                     <div className="flex items-center gap-2">
@@ -1756,7 +1769,8 @@ const handlePreview = (id: string) => {
                                 </span>
                             )}
                         </td>
-                        <td className="p-4">
+                        <td className="p-4 max-sm:block max-sm:p-0 max-sm:mt-4">
+                            <span className="hidden max-sm:block text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-2">Demand Level</span>
                             <div className="flex gap-4">
                                 <div className="flex items-center gap-1 text-gray-600" title="Views">
                                     <Eye size={14} className="text-blue-500"/>
@@ -1768,11 +1782,14 @@ const handlePreview = (id: string) => {
                                 </div>
                             </div>
                         </td>
-                        <td className="p-4 font-bold">₹{(p.price/100000).toFixed(1)}L</td>
-                        <td className="p-4 text-right">
+                        <td className="p-4 font-bold max-sm:block max-sm:p-0 max-sm:mt-4">
+                          <span className="hidden max-sm:block text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-1">Price</span>
+                          ₹{(p.price/100000).toFixed(1)}L
+                        </td>
+                        <td className="p-4 text-right max-sm:block max-sm:p-0 max-sm:mt-4">
                           <button 
                             onClick={() => handleEditProperty(p)} 
-                            className="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ml-auto"
+                            className="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ml-auto max-sm:w-full max-sm:justify-center max-sm:py-2"
                           >
                             <SettingsIcon size={14}/> Manage
                           </button>
@@ -1786,12 +1803,12 @@ const handlePreview = (id: string) => {
           )}
           
           {activeTab === 'agents' && hasPermission('manage_agents') && (
-             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"><table className="w-full text-left text-sm"><thead className="bg-gray-50 uppercase text-gray-500 font-semibold border-b border-gray-100"><tr><th className="p-4">Agent</th><th className="p-4">Role</th><th className="p-4">Performance</th><th className="p-4 text-right">Actions</th></tr></thead><tbody className="divide-y divide-gray-100">{agents.map(a => (<tr key={a.id}><td className="p-4 flex items-center gap-2"><img src={a.photo} className="w-8 h-8 rounded-full" alt=""/>{a.name}</td><td className="p-4">{a.role}</td><td className="p-4">{a.performance.leadsHandled} Leads</td><td className="p-4 text-right"><div className="flex justify-end gap-2"><button onClick={() => handleEditAgent(a)}><Pencil size={16}/></button><button onClick={() => deleteAgent(a.id)}><Trash2 size={16}/></button></div></td></tr>))}</tbody></table><div className="p-4"><button onClick={() => { setAgentForm({ name: '', email: '', phone: '', experience: '', role: 'Field Agent', status: 'Active', territory: '', username: '', password: '', photo: '', permissions: [], performance: { leadsHandled: 0, siteVisits: 0, closures: 0, rating: 5 } }); setIsAgentModalOpen(true); }} className="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm"><Plus size={16}/> Add Agent</button></div></div>
+             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"><table className="w-full text-left text-sm"><thead className="bg-gray-50 uppercase text-gray-500 font-semibold border-b border-gray-100 max-sm:hidden"><tr><th className="p-4">Agent</th><th className="p-4">Role</th><th className="p-4">Performance</th><th className="p-4 text-right">Actions</th></tr></thead><tbody className="divide-y divide-gray-100">{agents.map(a => (<tr key={a.id} className="max-sm:block max-sm:p-4"><td className="p-4 flex items-center gap-2 max-sm:p-0"><img src={a.photo} className="w-8 h-8 rounded-full" alt=""/>{a.name}</td><td className="p-4 max-sm:block max-sm:p-0 max-sm:mt-3"><span className="hidden max-sm:inline text-[10px] uppercase tracking-widest font-bold text-gray-400 mr-2">Role</span>{a.role}</td><td className="p-4 max-sm:block max-sm:p-0 max-sm:mt-2"><span className="hidden max-sm:inline text-[10px] uppercase tracking-widest font-bold text-gray-400 mr-2">Performance</span>{a.performance.leadsHandled} Leads</td><td className="p-4 text-right max-sm:block max-sm:p-0 max-sm:mt-3 max-sm:text-left"><div className="flex justify-end gap-2 max-sm:justify-start"><button onClick={() => handleEditAgent(a)} className="max-sm:p-2 max-sm:rounded-lg max-sm:bg-gray-50 max-sm:text-gray-600"><Pencil size={16}/></button><button onClick={() => deleteAgent(a.id)} className="max-sm:p-2 max-sm:rounded-lg max-sm:bg-red-50 max-sm:text-red-600"><Trash2 size={16}/></button></div></td></tr>))}</tbody></table><div className="p-4"><button onClick={() => { setAgentForm({ name: '', email: '', phone: '', experience: '', role: 'Field Agent', status: 'Active', territory: '', username: '', password: '', photo: '', permissions: [], performance: { leadsHandled: 0, siteVisits: 0, closures: 0, rating: 5 } }); setIsAgentModalOpen(true); }} className="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm max-sm:w-full max-sm:justify-center"><Plus size={16}/> Add Agent</button></div></div>
           )}
           {activeTab === 'applications' && hasPermission('page_applications') && (
              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
               <table className="w-full text-left text-sm">
-  <thead className="bg-gray-50 text-gray-500 uppercase font-bold border-b border-gray-100">
+  <thead className="bg-gray-50 text-gray-500 uppercase font-bold border-b border-gray-100 max-sm:hidden">
     <tr>
       <th className="p-4">Name</th>
       <th className="p-4">Contact</th>
@@ -1802,15 +1819,15 @@ const handlePreview = (id: string) => {
 
   <tbody className="divide-y divide-gray-100">
     {applications.map(app => (
-      <tr key={app.id} className="hover:bg-gray-50">
+      <tr key={app.id} className="hover:bg-gray-50 max-sm:block max-sm:p-4 max-sm:border-b max-sm:border-gray-100">
 
         {/* NAME */}
-        <td className="p-4 font-bold text-gray-900">
+        <td className="p-4 font-bold text-gray-900 max-sm:block max-sm:p-0">
           {app.name}
         </td>
 
         {/* CONTACT — EMAIL + PHONE + EXPERIENCE */}
-        <td className="p-4 text-sm space-y-1">
+        <td className="p-4 text-sm space-y-1 max-sm:block max-sm:p-0 max-sm:mt-3">
 
           <div className="flex items-center gap-2 text-blue-600">
             <Mail size={14} />
@@ -1833,7 +1850,7 @@ const handlePreview = (id: string) => {
         </td>
 
         {/* STATUS ONLY STATUS */}
-        <td className="p-4">
+        <td className="p-4 max-sm:block max-sm:p-0 max-sm:mt-3">
           <span
             className={`px-2 py-1 rounded text-xs font-bold uppercase ${
               app.status === 'pending'
@@ -1848,9 +1865,9 @@ const handlePreview = (id: string) => {
         </td>
 
         {/* ACTION */}
-        <td className="p-4 text-right">
+        <td className="p-4 text-right max-sm:block max-sm:p-0 max-sm:mt-3 max-sm:text-left">
           {app.status === 'pending' && (
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 max-sm:justify-start">
               <button
                 onClick={() => handleApproveApplication(app)}
                 className="text-green-600 font-bold text-xs border border-green-200 px-2 py-1 rounded"
@@ -1896,8 +1913,8 @@ const handlePreview = (id: string) => {
       </main>
       {/* ================= AGENT MODAL ================= */}
       {isAgentModalOpen && hasPermission('manage_agents') && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm max-sm:items-end max-sm:p-0">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden max-sm:h-[92vh] max-sm:rounded-t-2xl max-sm:rounded-b-none">
 
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-900">
@@ -1908,7 +1925,7 @@ const handlePreview = (id: string) => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveAgent} className="p-6 space-y-4 overflow-y-auto flex-1">
+            <form onSubmit={handleSaveAgent} className="p-6 space-y-4 overflow-y-auto flex-1 max-sm:p-4">
 
               <input
                 required
@@ -2020,7 +2037,7 @@ const handlePreview = (id: string) => {
                          </div>
 
                          {openGroups[group.title] && group.children.length > 0 && (
-                           <div className={`grid grid-cols-2 gap-2 mt-2 ${!pageEnabled ? 'opacity-40 pointer-events-none' : ''}`}>
+                           <div className={`grid grid-cols-2 gap-2 mt-2 max-sm:grid-cols-1 ${!pageEnabled ? 'opacity-40 pointer-events-none' : ''}`}>
                              {group.children.map(child => (
                                <label key={child} className="flex items-center gap-2 text-sm">
                                    <input
@@ -2055,31 +2072,31 @@ const handlePreview = (id: string) => {
 
       {/* PROPERTY / LAYOUT MANAGER MODAL */}
       {isAddModalOpen && hasPermission('manage_properties') && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm max-sm:items-end max-sm:p-0">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden max-sm:h-[96vh] max-sm:rounded-t-2xl max-sm:rounded-b-none">
             <div className="p-4 border-b flex justify-between items-center bg-gray-50">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 max-sm:min-w-0">
                     <div className="bg-red-600 text-white p-2 rounded-lg"><Grid size={20}/></div>
-                    <div>
-                        <h2 className="text-xl font-bold text-gray-900">{editingId ? 'Layout Manager' : 'Add New Property'}</h2>
+                    <div className="max-sm:min-w-0">
+                        <h2 className="text-xl font-bold text-gray-900 max-sm:text-lg max-sm:truncate">{editingId ? 'Layout Manager' : 'Add New Property'}</h2>
                         <p className="text-xs text-gray-500">{propertyForm.title || 'New Property'}</p>
                     </div>
                 </div>
                 <button onClick={() => setIsAddModalOpen(false)} className="text-gray-400 hover:text-gray-600"><X /></button>
             </div>
             
-            <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-                <div className="w-full md:w-1/3 border-r border-gray-200 overflow-y-auto p-6 bg-white">
+            <div className="flex-1 flex flex-col md:flex-row overflow-hidden max-sm:overflow-y-auto">
+                <div className="w-full md:w-1/3 border-r border-gray-200 overflow-y-auto p-6 bg-white max-sm:border-r-0 max-sm:overflow-y-visible max-sm:p-4">
                     <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2"><Home size={16}/> Property Details</h3>
                     <form onSubmit={handleSaveProperty} className="space-y-4 pb-20">
                         <div><label className="block text-xs font-bold mb-1 text-gray-500 uppercase">Title</label><input required className="w-full p-2 bg-white border border-gray-200 rounded text-sm text-gray-900" value={propertyForm.title} onChange={e => setPropertyForm({...propertyForm, title: e.target.value})} /></div>
                         
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                             <div><label className="block text-xs font-bold mb-1 text-gray-500 uppercase">Price (₹)</label><input type="number" className="w-full p-2 bg-white border border-gray-200 rounded text-sm text-gray-900" value={propertyForm.price} onChange={e => setPropertyForm({...propertyForm, price: Number(e.target.value)})} /></div>
                             <div><label className="block text-xs font-bold mb-1 text-gray-500 uppercase">Size (sqft)</label><input type="number" className="w-full p-2 bg-white border border-gray-200 rounded text-sm text-gray-900" value={propertyForm.plotSize} onChange={e => setPropertyForm({...propertyForm, plotSize: Number(e.target.value)})} /></div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                             <div>
                               <label className="block text-xs font-bold mb-1 text-gray-500 uppercase">Locality</label>
                               <select className="w-full p-2 bg-white border border-gray-200 rounded text-sm text-gray-900" value={propertyForm.locality} onChange={handleLocalityChange}>
@@ -2089,7 +2106,7 @@ const handlePreview = (id: string) => {
                             <div><label className="block text-xs font-bold mb-1 text-gray-500 uppercase">Type</label><select className="w-full p-2 bg-white border border-gray-200 rounded text-sm text-gray-900" value={propertyForm.type} onChange={e => setPropertyForm({...propertyForm, type: e.target.value as any})}>{PLOT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                            <div><label className="block text-xs font-bold mb-1 text-gray-500 uppercase">Authority</label><select className="w-full p-2 bg-white border border-gray-200 rounded text-sm text-gray-900" value={propertyForm.approval} onChange={e => setPropertyForm({...propertyForm, approval: e.target.value as any})}>{APPROVAL_AUTHORITIES.map(a => <option key={a} value={a}>{a}</option>)}</select></div>
                            <div><label className="block text-xs font-bold mb-1 text-gray-500 uppercase">Status</label><select className="w-full p-2 bg-white border border-gray-200 rounded text-sm text-gray-900" value={propertyForm.status} onChange={e => setPropertyForm({...propertyForm, status: e.target.value as any})}>{PROPERTY_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}</select></div>
                         </div>
@@ -2109,7 +2126,7 @@ const handlePreview = (id: string) => {
                           />
 
                           {propertyImages.length > 0 && (
-                            <div className="grid grid-cols-3 gap-3 mt-4">
+                            <div className="grid grid-cols-3 gap-3 mt-4 max-sm:grid-cols-2">
                               {propertyImages.map((img, i) => (
                                 <div key={i} className="relative group">
                                   <img
@@ -2148,7 +2165,7 @@ const handlePreview = (id: string) => {
                         {/* Amenities Selection */}
                         <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
                             <label className="block text-xs font-bold mb-3 text-gray-500 uppercase flex items-center gap-1"><Sparkles size={12}/> Project Amenities</label>
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                                 {AVAILABLE_AMENITIES.map(amenity => (
                                     <label key={amenity} className="flex items-center gap-2 text-[10px] font-medium text-gray-700 cursor-pointer hover:bg-white p-1 rounded transition-colors">
                                         <input 
@@ -2232,11 +2249,11 @@ const handlePreview = (id: string) => {
                     </form>
                 </div>
 
-                <div className="flex-1 bg-gray-50 p-6 overflow-y-auto relative">
+                <div className="flex-1 bg-gray-50 p-6 overflow-y-auto relative max-sm:overflow-y-visible max-sm:p-4">
                     <h3 className="font-bold text-gray-800 mb-2 flex items-center gap-2"><Grid size={16}/> Plot Inventory</h3>
                     <p className="text-sm text-gray-500 mb-4">Click on any plot to update status and assign buyers.</p>
                     
-                    <div className="flex gap-4 mb-6 text-xs font-medium">
+                    <div className="flex gap-4 mb-6 text-xs font-medium max-sm:flex-wrap max-sm:gap-3">
                         <span className="flex items-center gap-1"><span className="w-3 h-3 bg-green-500 rounded border border-green-600 shadow-sm"></span> Available</span>
                         <span className="flex items-center gap-1"><span className="w-3 h-3 bg-red-600 rounded border border-red-700 shadow-sm"></span> Sold</span>
                         <span className="flex items-center gap-1"><span className="w-3 h-3 bg-yellow-400 rounded border border-yellow-500 shadow-sm"></span> Reserved</span>
@@ -2264,7 +2281,7 @@ const handlePreview = (id: string) => {
                     ) : (
                         <div className="text-center py-20 text-gray-400 border-2 border-dashed border-gray-200 rounded-xl bg-white/50">
                             <p className="mb-4">No inventory map created.</p>
-                            <div className="flex items-center justify-center gap-2">
+                            <div className="flex items-center justify-center gap-2 max-sm:flex-col max-sm:px-4">
                                 <input type="number" className="w-20 p-2 border border-gray-300 rounded text-sm text-center bg-white text-gray-900" value={genParams.count} onChange={(e) => setGenParams({...genParams, count: Number(e.target.value)})} placeholder="Qty"/>
                                 <button onClick={handleGenerateInventory} className="px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 flex items-center gap-2"><Grid size={14}/> Generate Grid</button>
                             </div>
@@ -2274,8 +2291,8 @@ const handlePreview = (id: string) => {
             </div>
 
             {editingPlot && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-                    <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-200 w-96 animate-fade-in">
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px] max-sm:items-end">
+                    <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-200 w-96 animate-fade-in max-sm:w-full max-sm:max-h-[90vh] max-sm:overflow-y-auto max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:p-4">
                         <div className="flex justify-between items-center mb-4 border-b border-gray-100 pb-3">
                             <h4 className="font-bold text-lg text-gray-900">Edit Plot {editingPlot.plotNumber}</h4>
                             <button onClick={() => setEditingPlot(null)} className="text-gray-400 hover:text-gray-600"><X size={18}/></button>
@@ -2327,7 +2344,7 @@ const handlePreview = (id: string) => {
                                 </div>
                             )}
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1 flex items-center gap-1"><Ruler size={10} /> Size (sqft)</label>
                                     <input type="number" className="w-full p-2 rounded border border-gray-300 text-sm bg-white text-gray-900" value={editingPlot.size} onChange={(e) => setEditingPlot({...editingPlot, size: Number(e.target.value)})} />
@@ -2338,7 +2355,7 @@ const handlePreview = (id: string) => {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1 flex items-center gap-1"><Compass size={10}/> Facing</label>
                                     <select className="w-full p-2 rounded border border-gray-300 text-sm bg-white text-gray-900" value={editingPlot.facing || ''} onChange={(e) => setEditingPlot({...editingPlot, facing: e.target.value as any})}>

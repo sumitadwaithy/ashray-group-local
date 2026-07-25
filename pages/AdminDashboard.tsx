@@ -58,22 +58,22 @@ const AdminDashboard: React.FC<Props> = ({
   const COLORS = ['#10b981', '#ef4444', '#f59e0b', '#3b82f6'];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex relative font-sans">
+    <div className="min-h-screen bg-[#F8F9FA] flex relative font-sans max-sm:overflow-x-hidden">
 
-        <div className="flex-1 overflow-y-auto p-10 space-y-10">
-            <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="flex-1 overflow-y-auto p-10 space-y-10 max-sm:min-w-0 max-sm:p-4 max-sm:space-y-6">
+            <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 max-sm:space-y-6">
               {/* Welcome Section */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div>
-                  <h1 className="text-3xl font-black text-gray-900 tracking-tight">Welcome back, {currentUser?.name}! 👋</h1>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 max-sm:gap-4">
+                <div className="max-sm:min-w-0">
+                  <h1 className="text-3xl font-black text-gray-900 tracking-tight max-sm:text-2xl">Welcome back, {currentUser?.name}! 👋</h1>
                   <p className="text-gray-500 mt-1 font-medium">Here's what's happening with Ashray Group today.</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <button className="bg-white border border-gray-200 text-gray-700 px-5 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-gray-50 transition-all shadow-sm">
+                <div className="flex items-center gap-3 max-sm:grid max-sm:grid-cols-2">
+                  <button className="bg-white border border-gray-200 text-gray-700 px-5 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-gray-50 transition-all shadow-sm max-sm:justify-center max-sm:px-4 max-sm:text-xs">
                     <Calendar size={18} />
                     Last 30 Days
                   </button>
-                  <button onClick={() => setActiveTab('properties')} className="bg-red-600 text-white px-6 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-red-700 transition-all shadow-lg shadow-red-200">
+                  <button onClick={() => setActiveTab('properties')} className="bg-red-600 text-white px-6 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-red-700 transition-all shadow-lg shadow-red-200 max-sm:justify-center max-sm:px-4 max-sm:text-xs">
                     <Plus size={18} />
                     New Property
                   </button>
@@ -81,7 +81,7 @@ const AdminDashboard: React.FC<Props> = ({
               </div>
 
               {/* Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 max-sm:gap-4">
                 <DashboardStatCard 
                   title="Total Revenue" 
                   value={`₹${(stats.totalRevenue / 10000000).toFixed(2)} Cr`} 
@@ -117,9 +117,9 @@ const AdminDashboard: React.FC<Props> = ({
               </div>
 
               {/* Charts Row */}
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-                <div className="xl:col-span-2 bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm">
-                  <div className="flex items-center justify-between mb-8">
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 max-sm:gap-4">
+                <div className="xl:col-span-2 bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm max-sm:min-w-0 max-sm:p-4 max-sm:rounded-2xl">
+                  <div className="flex items-center justify-between mb-8 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:mb-6">
                     <div>
                       <h3 className="text-lg font-black text-gray-900">Lead Generation Trend</h3>
                       <p className="text-sm text-gray-400 font-medium">Weekly performance overview</p>
@@ -129,7 +129,7 @@ const AdminDashboard: React.FC<Props> = ({
                       <option>Last Week</option>
                     </select>
                   </div>
-                  <div className="h-[350px] w-full">
+                  <div className="h-[350px] w-full max-sm:h-[260px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={leadTrendData}>
                         <defs>
@@ -151,7 +151,7 @@ const AdminDashboard: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm flex flex-col">
+                <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm flex flex-col max-sm:min-w-0 max-sm:p-4 max-sm:rounded-2xl">
                   <h3 className="text-lg font-black text-gray-900 mb-2">Inventory Status</h3>
                   <p className="text-sm text-gray-400 font-medium mb-8">Plot availability distribution</p>
                   <div className="flex-1 flex items-center justify-center relative">
@@ -178,7 +178,7 @@ const AdminDashboard: React.FC<Props> = ({
                       <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total</span>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4 mt-8">
+                  <div className="grid grid-cols-2 gap-4 mt-8 max-sm:grid-cols-1 max-sm:gap-3 max-sm:mt-6">
                     {propertyStatusData.map((item, idx) => (
                       <div key={item.name} className="flex items-center gap-2">
                         <div className="w-3 h-3 rounded-full" style={{backgroundColor: COLORS[idx]}}></div>
@@ -191,24 +191,24 @@ const AdminDashboard: React.FC<Props> = ({
               </div>
 
               {/* Recent Activity & Quick Actions */}
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 max-sm:gap-4">
                 {/* Recent Leads */}
-                <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm">
-                  <div className="flex items-center justify-between mb-8">
+                <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm max-sm:min-w-0 max-sm:p-4 max-sm:rounded-2xl">
+                  <div className="flex items-center justify-between mb-8 max-sm:mb-6">
                     <h3 className="text-lg font-black text-gray-900">Recent Enquiries</h3>
                     <button onClick={() => setActiveTab('leads')} className="text-red-600 text-xs font-bold hover:underline">View All</button>
                   </div>
                   <div className="space-y-6">
                     {leads.slice(0, 5).map(lead => (
-                      <div key={lead.id} className="flex items-center gap-4 group cursor-pointer">
-                        <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-red-50 group-hover:text-red-600 transition-all">
+                      <div key={lead.id} className="flex items-center gap-4 group cursor-pointer max-sm:items-start max-sm:gap-3">
+                        <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-red-50 group-hover:text-red-600 transition-all max-sm:h-10 max-sm:w-10 max-sm:rounded-xl max-sm:shrink-0">
                           <User size={20} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold text-gray-900 truncate">{lead.name}</p>
                           <p className="text-xs text-gray-400 font-medium truncate">{lead.interest}</p>
                         </div>
-                        <div className="text-right">
+                        <div className="text-right max-sm:shrink-0">
                           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{new Date(lead.date).toLocaleDateString()}</p>
                           <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-bold">{lead.status}</span>
                         </div>
@@ -218,15 +218,15 @@ const AdminDashboard: React.FC<Props> = ({
                 </div>
 
                 {/* Quick Actions / Featured Properties */}
-                <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm">
-                  <div className="flex items-center justify-between mb-8">
+                <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm max-sm:min-w-0 max-sm:p-4 max-sm:rounded-2xl">
+                  <div className="flex items-center justify-between mb-8 max-sm:mb-6">
                     <h3 className="text-lg font-black text-gray-900">Top Performing Projects</h3>
                     <button onClick={() => setActiveTab('properties')} className="text-red-600 text-xs font-bold hover:underline">Manage All</button>
                   </div>
                   <div className="space-y-6">
                     {properties.slice(0, 3).map(prop => (
-                      <div key={prop.id} className="flex items-center gap-4">
-                        <img src={prop.images[0]} className="w-16 h-16 rounded-2xl object-cover shadow-sm" alt="" />
+                      <div key={prop.id} className="flex items-center gap-4 max-sm:gap-3">
+                        <img src={prop.images[0]} className="w-16 h-16 rounded-2xl object-cover shadow-sm max-sm:h-12 max-sm:w-12 max-sm:rounded-xl max-sm:shrink-0" alt="" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold text-gray-900 truncate">{prop.title}</p>
                           <div className="flex items-center gap-3 mt-1">
@@ -238,14 +238,14 @@ const AdminDashboard: React.FC<Props> = ({
                             </span>
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-right max-sm:shrink-0">
                           <p className="text-sm font-black text-gray-900">₹{(prop.price / 100000).toFixed(1)}L</p>
                           <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">High Demand</p>
                         </div>
                       </div>
                     ))}
                   </div>
-                  <div className="mt-10 p-6 bg-red-600 rounded-[24px] text-white relative overflow-hidden group cursor-pointer shadow-xl shadow-red-200">
+                  <div className="mt-10 p-6 bg-red-600 rounded-[24px] text-white relative overflow-hidden group cursor-pointer shadow-xl shadow-red-200 max-sm:mt-8 max-sm:p-5 max-sm:rounded-2xl">
                     <div className="relative z-10">
                       <h4 className="text-lg font-black mb-1">Need Help?</h4>
                       <p className="text-sm text-red-100 font-medium mb-4">Check our documentation or contact support.</p>
@@ -270,9 +270,9 @@ const DashboardStatCard: React.FC<{
   icon: React.ReactNode;
   color: string;
 }> = ({ title, value, change, isUp, icon, color }) => (
-  <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-    <div className="flex items-center justify-between mb-6">
-      <div className={`w-14 h-14 rounded-2xl ${color} flex items-center justify-center transition-transform group-hover:scale-110 duration-500`}>
+  <div className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm hover:shadow-md transition-all group max-sm:p-5 max-sm:rounded-2xl">
+    <div className="flex items-center justify-between mb-6 max-sm:mb-5">
+      <div className={`w-14 h-14 rounded-2xl ${color} flex items-center justify-center transition-transform group-hover:scale-110 duration-500 max-sm:h-12 max-sm:w-12 max-sm:rounded-xl`}>
         {icon}
       </div>
       <div className={`flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-lg ${isUp ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
@@ -281,7 +281,7 @@ const DashboardStatCard: React.FC<{
       </div>
     </div>
     <p className="text-sm text-gray-400 font-bold uppercase tracking-widest mb-1">{title}</p>
-    <h3 className="text-2xl font-black text-gray-900 tracking-tight">{value}</h3>
+    <h3 className="text-2xl font-black text-gray-900 tracking-tight max-sm:text-xl">{value}</h3>
   </div>
 );
 
