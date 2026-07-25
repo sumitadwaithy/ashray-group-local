@@ -212,27 +212,6 @@ const ClientPortal: React.FC = () => {
               Access your payment history, property documents, and account details — all in one secure place.
             </p>
           </div>
-
-          {/* Bottom stats */}
-          <div style={{
-            position: 'relative', zIndex: 1, padding: '40px 56px 56px',
-            display: 'flex', gap: '40px', borderTop: '1px solid rgba(255,255,255,0.1)',
-          }}>
-            {[
-              { num: '500+', label: 'Happy Clients' },
-              { num: '₹200Cr+', label: 'Managed Assets' },
-              { num: '15+', label: 'Years of Trust' },
-            ].map(stat => (
-              <div key={stat.label}>
-                <p style={{ fontFamily: "'Playfair Display', serif", fontSize: '26px', fontWeight: 700, color: '#fff', margin: 0, lineHeight: 1 }}>
-                  {stat.num}
-                </p>
-                <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: '11px', margin: '6px 0 0', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
 
         {/* ════════════════════════════════════════

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { MapPin, Square, CheckCircle, Phone, MessageCircle, Ruler, FileCheck, CheckCircle2, Eye, Grid, Compass, IndianRupee, GraduationCap, Stethoscope, ShoppingBag, Plane, Train, Car, Navigation, X } from 'lucide-react';
+import { MapPin, Square, CheckCircle, Phone, Ruler, FileCheck, CheckCircle2, Eye, Grid, Compass, IndianRupee, GraduationCap, Stethoscope, ShoppingBag, Plane, Train, Car, Navigation, X } from 'lucide-react';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import LeafletMap from '../components/LeafletMap';
 import PropertyCard from '../components/PropertyCard';
 import PropertyGallery from "../components/PropertyGallery";
@@ -344,7 +345,7 @@ if (!agent) {
                   <Phone size={20} /> <span className="text-[10px] font-black uppercase">Call</span>
                 </a>
                 <a href={`https://wa.me/${agent.whatsapp}`} className="flex flex-col items-center justify-center gap-1 py-4 bg-green-50 text-green-600 rounded-2xl hover:bg-green-100 transition-colors border border-green-100 shadow-sm active:scale-95">
-                   <MessageCircle size={20} /> <span className="text-[10px] font-black uppercase">WhatsApp</span>
+                   <WhatsAppIcon size={20} /> <span className="text-[10px] font-black uppercase">WhatsApp</span>
                 </a>
               </div>
 

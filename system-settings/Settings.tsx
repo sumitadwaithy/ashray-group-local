@@ -30,9 +30,10 @@ const INITIAL_STATE: SettingsState = {
     siteTitle: 'Ashray Group',
     primaryColor: '#2563eb',
     secondaryColor: '#1e293b',
-    primaryLogoLight: null,
-    primaryLogoDark: null,
-    favicon: null,
+    primaryLogoLight: '/logo.png',
+    primaryLogoDark: '/logo.png',
+    favicon: '/logo.png',
+    footerDescription: '',
   },
   contact: {
   companyName: '',

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Home, Search, Phone, Mail, Globe, UserPlus, CheckCircle, User } from 'lucide-react';
+import { Menu, X, Search, Phone, Mail, Globe, UserPlus, CheckCircle, User } from 'lucide-react';
 import { useLanguage, Language } from '../contexts/LanguageContext';
 import { useData } from '../contexts/DataContext';
 import { AgentApplication, AgentRole } from '../types';
@@ -86,17 +86,11 @@ const Navbar: React.FC = () => {
            <div className="flex items-center flex-shrink-0">
            <Link to="/" className="flex items-center gap-2 group">
 
-        {branding.primaryLogoLight ? (
         <img
-          src={branding.primaryLogoLight}
+          src="/logo.png"
           alt={branding.siteTitle}
           className="h-10 w-auto object-contain"
         />
-      ) : (
-      <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center shadow-lg shadow-red-600/20">
-        <Home className="text-white w-6 h-6" />
-      </div>
-    )}
 
     {(() => {
       const parts = branding.siteTitle?.trim().split(" ") || [];
@@ -262,7 +256,7 @@ const Navbar: React.FC = () => {
               <div className="hidden lg:flex items-center space-x-8">
                 <NavLink to="/" active={isActive('/')}>{t('nav_home')}</NavLink>
                 <NavLink to="/search" active={isActive('/search')}>{t('nav_properties')}</NavLink>
-                <NavLink to="/blog" active={isActive('/blog')}>Blog</NavLink>
+                <NavLink to="/blog" active={isActive('/blog')}>{t('nav_blog')}</NavLink>
                 <NavLink to="/contact" active={isActive('/contact')}>{t('nav_contact')}</NavLink>
                 <NavLink to="/client-login" active={isActive('/client-login')}>{t('nav_client_login')}</NavLink>
                 
@@ -308,7 +302,7 @@ const Navbar: React.FC = () => {
               <div className="px-4 py-6 space-y-4">
                 <MobileNavLink to="/" onClick={() => setIsOpen(false)}>{t('nav_home')}</MobileNavLink>
                 <MobileNavLink to="/search" onClick={() => setIsOpen(false)}>{t('nav_properties')}</MobileNavLink>
-                <MobileNavLink to="/blog" onClick={() => setIsOpen(false)}>Blog</MobileNavLink>
+                <MobileNavLink to="/blog" onClick={() => setIsOpen(false)}>{t('nav_blog')}</MobileNavLink>
                 <MobileNavLink to="/contact" onClick={() => setIsOpen(false)}>{t('nav_contact')}</MobileNavLink>
                 <MobileNavLink to="/client-login" onClick={() => setIsOpen(false)}>{t('nav_client_login')}</MobileNavLink>
                 <hr className="border-gray-100" />

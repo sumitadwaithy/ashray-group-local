@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone, MapPin, Home } from 'lucide-react';
+import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone, MapPin } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useBranding } from '../BrandingContext';
 import { useData } from '../contexts/DataContext';
@@ -24,21 +24,11 @@ const legalPages = React.useMemo(() => {
           {/* Brand */}
           <div>
             <div className="flex items-center gap-2 mb-6">
-              {branding.primaryLogoDark ? (
-                <img
-                   src={branding.primaryLogoDark}
-                   alt={branding.siteTitle}
-                   className="h-12 w-auto object-contain"
-                />
-               ) : branding.primaryLogoLight ? (
-                <img
-                   src={branding.primaryLogoLight}
-                   alt={branding.siteTitle}
-                   className="h-12 w-auto object-contain brightness-0 invert"
-                />
-               ) : (
-                <Home className="w-12 h-12 text-red-500" />
-              )}
+              <img
+                src="/logo.png"
+                alt={branding.siteTitle}
+                className="h-12 w-auto object-contain"
+              />
               <span className="font-playfair text-xl font-bold">
                 {branding.siteTitle}
               </span>

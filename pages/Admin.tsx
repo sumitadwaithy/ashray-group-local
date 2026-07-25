@@ -74,12 +74,179 @@ const setAdminPassword = (newPassword: string) => {
   localStorage.setItem(ADMIN_PASSWORD_KEY, newPassword);
 };
 
+interface AdminLoginProps {
+  username: string;
+  password: string;
+  showPassword: boolean;
+  showResetModal: boolean;
+  newAdminPassword: string;
+  loginError: string;
+  onUsernameChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onTogglePassword: () => void;
+  onForgotPassword: () => void;
+  onNewPasswordChange: (value: string) => void;
+  onCloseReset: () => void;
+  onResetPassword: () => void;
+  onSubmit: (event: React.FormEvent) => void;
+}
+
+const AdminLogin: React.FC<AdminLoginProps> = ({
+  username,
+  password,
+  showPassword,
+  showResetModal,
+  newAdminPassword,
+  loginError,
+  onUsernameChange,
+  onPasswordChange,
+  onTogglePassword,
+  onForgotPassword,
+  onNewPasswordChange,
+  onCloseReset,
+  onResetPassword,
+  onSubmit,
+}) => (
+  <div className="min-h-screen bg-gray-50 font-sans">
+    <div className="h-2 bg-red-700" />
+    <header className="bg-white border-b border-gray-200 shadow-sm">
+      <div className="max-w-7xl mx-auto h-20 px-5 sm:px-8 flex items-center justify-between">
+        <a href="/" className="flex items-center gap-3 group" aria-label="Back to Ashray Group website">
+          <img src="/logo.png" alt="Ashray Group" className="h-11 w-auto object-contain" />
+          <span className="font-playfair text-2xl font-black tracking-tight text-gray-900">
+            Ashray <span className="text-red-600">Group</span>
+          </span>
+        </a>
+        <a href="/" className="text-sm font-bold text-gray-500 hover:text-red-600 transition-colors">
+          Back to Website
+        </a>
+      </div>
+    </header>
+
+    <main className="max-w-6xl mx-auto px-5 py-10 sm:px-8 lg:py-16">
+      <div className="grid overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-gray-200/50 lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="relative overflow-hidden bg-red-700 px-8 py-12 text-white sm:px-12 lg:py-16">
+          <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-yellow-400/20" />
+          <div className="absolute -bottom-28 -left-20 h-72 w-72 rounded-full border-[28px] border-white/10" />
+          <div className="relative flex h-full flex-col justify-between gap-16">
+            <div>
+              <span className="inline-flex items-center rounded-full bg-yellow-400 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-red-900">
+                Admin Portal
+              </span>
+              <h1 className="mt-7 max-w-md font-playfair text-4xl font-black leading-tight sm:text-5xl">
+                Manage Ashray Group with confidence.
+              </h1>
+              <p className="mt-5 max-w-md text-sm leading-relaxed text-red-100 sm:text-base">
+                Access properties, leads, agents, and the tools that keep your real-estate business moving.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-sm font-semibold text-red-100">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 border border-white/20">
+                <Lock size={18} />
+              </span>
+              Secure workspace access
+            </div>
+          </div>
+        </section>
+
+        <section className="px-8 py-12 sm:px-12 lg:py-16">
+          <div className="mx-auto max-w-sm">
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-red-600">Welcome back</p>
+            <h2 className="mt-3 text-3xl font-black tracking-tight text-gray-900">Sign in to your account</h2>
+            <p className="mt-3 text-sm leading-relaxed text-gray-500">Use your admin or team credentials to continue.</p>
+
+            {loginError && (
+              <div className="mt-7 flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                <XCircle className="mt-0.5 shrink-0" size={18} />
+                <span>{loginError}</span>
+              </div>
+            )}
+
+            <form onSubmit={onSubmit} className="mt-8 space-y-5">
+              <div>
+                <label htmlFor="admin-username" className="mb-2 block text-xs font-black uppercase tracking-wider text-gray-600">Username</label>
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                  <input
+                    id="admin-username"
+                    type="text"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(event) => onUsernameChange(event.target.value)}
+                    placeholder="Enter your username"
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-4 text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-4">
+                  <label htmlFor="admin-password" className="block text-xs font-black uppercase tracking-wider text-gray-600">Password</label>
+                  <button type="button" onClick={onForgotPassword} className="text-xs font-bold text-red-600 hover:text-red-700 hover:underline">Forgot password?</button>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                  <input
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => onPasswordChange(event.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-12 text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10"
+                  />
+                  <button type="button" onClick={onTogglePassword} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-600 transition-colors">
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg shadow-red-600/25 transition-all hover:bg-red-700 hover:shadow-red-600/35 active:scale-[0.98]">
+                Sign in to workspace <ArrowRightCircle size={18} />
+              </button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    {showResetModal && (
+      <div className="fixed inset-0 z-[6000] flex items-center justify-center bg-gray-900/50 p-5 backdrop-blur-sm">
+        <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-7 shadow-2xl sm:p-9">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-red-600">Security</p>
+              <h3 className="mt-2 text-2xl font-black text-gray-900">Reset password</h3>
+              <p className="mt-2 text-sm text-gray-500">Choose a new password for the administrator account.</p>
+            </div>
+            <button type="button" onClick={onCloseReset} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close reset password dialog">
+              <X size={20} />
+            </button>
+          </div>
+          <input
+            type="password"
+            autoFocus
+            value={newAdminPassword}
+            onChange={(event) => onNewPasswordChange(event.target.value)}
+            placeholder="New password"
+            className="mt-7 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10"
+          />
+          <div className="mt-6 flex justify-end gap-3">
+            <button type="button" onClick={onCloseReset} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-600 hover:bg-gray-50">Cancel</button>
+            <button type="button" onClick={onResetPassword} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700">Reset password</button>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+);
+
 const Admin: React.FC = () => {
   const { 
     properties, addProperty, updateProperty, deleteProperty,
     agents, addAgent, updateAgent, deleteAgent,
     applications, removeApplication, updateApplicationStatus, addApplication,
-    leads, updateLead,
+    leads, updateLead, deleteLead,
     clients, addClient, updateClient, deleteClient, assignPlotToClient,
     blogs, addBlog, updateBlog,
     staff
@@ -629,10 +796,10 @@ const filteredGroups = useMemo(() => {
     switch(status) {
         case 'Available': return 'bg-green-500 text-white border-green-600';
         case 'Reserved': return 'bg-yellow-400 text-yellow-900 border-yellow-500';
-        case 'Token Paid': return 'bg-orange-400 text-white border-orange-500';
+        case 'Token Paid': return 'bg-yellow-500 text-yellow-950 border-yellow-600';
         case 'Sold': return 'bg-red-600 text-white border-red-700';
         case 'Blocked': return 'bg-gray-500 text-white border-gray-600';
-        default: return 'bg-blue-500 text-white';
+        default: return 'bg-red-600 text-white';
     }
   };
 
@@ -683,23 +850,43 @@ const handlePreview = (id: string) => {
   }) : null;
 
   if (!isAuthenticated) return (
+    <AdminLogin
+      username={username}
+      password={password}
+      showPassword={showPassword}
+      showResetModal={showResetModal}
+      newAdminPassword={newAdminPassword}
+      loginError={loginError}
+      onUsernameChange={setUsername}
+      onPasswordChange={setPassword}
+      onTogglePassword={() => setShowPassword(!showPassword)}
+      onForgotPassword={() => setShowResetModal(true)}
+      onNewPasswordChange={setNewAdminPassword}
+      onCloseReset={() => setShowResetModal(false)}
+      onResetPassword={handleAdminPasswordReset}
+      onSubmit={handleLogin}
+    />
+  );
+
+  // Legacy login markup is kept inactive while the authenticated admin UI is migrated separately.
+  if (false) return (
   <div
     className="min-h-screen flex relative overflow-hidden"
-    style={{ background: '#0A0908', fontFamily: 'sans-serif' }}
+    style={{ background: '#ffffff', fontFamily: 'sans-serif' }}
   >
     {/* ── Architectural grid background ── */}
     <div
       className="absolute inset-0 z-0 pointer-events-none"
       style={{
         backgroundImage: `
-          linear-gradient(rgba(201,149,60,0.035) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(201,149,60,0.035) 1px, transparent 1px)
+          linear-gradient(rgba(220,38,38,0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(220,38,38,0.045) 1px, transparent 1px)
         `,
         backgroundSize: '80px 80px',
       }}
     />
  
-    {/* ── Soft gold glow — top-left ── */}
+    {/* ── Brand glow — top-left ── */}
     <div
       className="absolute pointer-events-none"
       style={{
@@ -707,7 +894,7 @@ const handlePreview = (id: string) => {
         left: '-200px',
         width: '600px',
         height: '600px',
-        background: 'radial-gradient(circle, rgba(201,149,60,0.07) 0%, transparent 70%)',
+        background: 'radial-gradient(circle, rgba(220,38,38,0.07) 0%, transparent 70%)',
         zIndex: 0,
       }}
     />
@@ -717,7 +904,7 @@ const handlePreview = (id: string) => {
     ════════════════════════════════════════ */}
     <div
       className="hidden lg:flex lg:w-1/2 relative z-10 flex-col justify-between"
-      style={{ padding: '56px 64px', borderRight: '1px solid rgba(201,149,60,0.1)' }}
+      style={{ padding: '56px 64px', borderRight: '1px solid rgba(220,38,38,0.12)' }}
     >
       {/* Top-left corner bracket */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
@@ -725,8 +912,8 @@ const handlePreview = (id: string) => {
           style={{
             width: '52px',
             height: '52px',
-            borderTop: '1px solid rgba(201,149,60,0.4)',
-            borderLeft: '1px solid rgba(201,149,60,0.4)',
+            borderTop: '1px solid rgba(220,38,38,0.4)',
+            borderLeft: '1px solid rgba(220,38,38,0.4)',
             marginBottom: '48px',
           }}
         />
@@ -738,7 +925,7 @@ const handlePreview = (id: string) => {
             fontSize: '168px',
             fontWeight: 300,
             lineHeight: 0.9,
-            color: 'rgba(201,149,60,0.07)',
+            color: 'rgba(220,38,38,0.07)',
             letterSpacing: '-6px',
             userSelect: 'none',
             marginLeft: '-8px',
@@ -747,12 +934,12 @@ const handlePreview = (id: string) => {
           AG
         </div>
  
-        {/* Gold rule */}
+        {/* Brand rule */}
         <div
           style={{
             height: '1px',
             width: '260px',
-            background: 'linear-gradient(90deg, rgba(201,149,60,0.55), transparent)',
+            background: 'linear-gradient(90deg, rgba(220,38,38,0.55), transparent)',
             marginTop: '-8px',
             marginBottom: '28px',
           }}
@@ -763,7 +950,7 @@ const handlePreview = (id: string) => {
             fontFamily: "'Cormorant Garamond', serif",
             fontSize: '44px',
             fontWeight: 500,
-            color: '#F5F0E8',
+            color: '#111827',
             lineHeight: 1.15,
             letterSpacing: '0.02em',
             margin: 0,
@@ -774,7 +961,7 @@ const handlePreview = (id: string) => {
  
         <p
           style={{
-            color: 'rgba(245,240,232,0.35)',
+            color: '#6b7280',
             fontSize: '11px',
             letterSpacing: '0.25em',
             textTransform: 'uppercase',
@@ -794,22 +981,22 @@ const handlePreview = (id: string) => {
           style={{ marginTop: '64px', opacity: 0.18 }}
         >
           {/* Building silhouette */}
-          <rect x="0"  y="60" width="30" height="60" stroke="#C9953C" strokeWidth="0.8" />
-          <rect x="35" y="40" width="40" height="80" stroke="#C9953C" strokeWidth="0.8" />
-          <rect x="80" y="20" width="50" height="100" stroke="#C9953C" strokeWidth="0.8" />
-          <rect x="135" y="50" width="35" height="70" stroke="#C9953C" strokeWidth="0.8" />
-          <rect x="175" y="70" width="45" height="50" stroke="#C9953C" strokeWidth="0.8" />
+          <rect x="0"  y="60" width="30" height="60" stroke="#dc2626" strokeWidth="0.8" />
+          <rect x="35" y="40" width="40" height="80" stroke="#dc2626" strokeWidth="0.8" />
+          <rect x="80" y="20" width="50" height="100" stroke="#dc2626" strokeWidth="0.8" />
+          <rect x="135" y="50" width="35" height="70" stroke="#dc2626" strokeWidth="0.8" />
+          <rect x="175" y="70" width="45" height="50" stroke="#dc2626" strokeWidth="0.8" />
           {/* Windows */}
-          <rect x="6"   y="68" width="7" height="7" stroke="#C9953C" strokeWidth="0.5" />
-          <rect x="17"  y="68" width="7" height="7" stroke="#C9953C" strokeWidth="0.5" />
-          <rect x="42"  y="50" width="7" height="7" stroke="#C9953C" strokeWidth="0.5" />
-          <rect x="57"  y="50" width="7" height="7" stroke="#C9953C" strokeWidth="0.5" />
-          <rect x="88"  y="30" width="8" height="8" stroke="#C9953C" strokeWidth="0.5" />
-          <rect x="105" y="30" width="8" height="8" stroke="#C9953C" strokeWidth="0.5" />
-          <rect x="88"  y="46" width="8" height="8" stroke="#C9953C" strokeWidth="0.5" />
-          <rect x="105" y="46" width="8" height="8" stroke="#C9953C" strokeWidth="0.5" />
+          <rect x="6"   y="68" width="7" height="7" stroke="#dc2626" strokeWidth="0.5" />
+          <rect x="17"  y="68" width="7" height="7" stroke="#dc2626" strokeWidth="0.5" />
+          <rect x="42"  y="50" width="7" height="7" stroke="#dc2626" strokeWidth="0.5" />
+          <rect x="57"  y="50" width="7" height="7" stroke="#dc2626" strokeWidth="0.5" />
+          <rect x="88"  y="30" width="8" height="8" stroke="#dc2626" strokeWidth="0.5" />
+          <rect x="105" y="30" width="8" height="8" stroke="#dc2626" strokeWidth="0.5" />
+          <rect x="88"  y="46" width="8" height="8" stroke="#dc2626" strokeWidth="0.5" />
+          <rect x="105" y="46" width="8" height="8" stroke="#dc2626" strokeWidth="0.5" />
           {/* Ground line */}
-          <line x1="0" y1="119.5" x2="220" y2="119.5" stroke="#C9953C" strokeWidth="0.8" />
+          <line x1="0" y1="119.5" x2="220" y2="119.5" stroke="#dc2626" strokeWidth="0.8" />
         </svg>
       </div>
  
@@ -818,8 +1005,8 @@ const handlePreview = (id: string) => {
         style={{
           width: '52px',
           height: '52px',
-          borderBottom: '1px solid rgba(201,149,60,0.4)',
-          borderRight: '1px solid rgba(201,149,60,0.4)',
+          borderBottom: '1px solid rgba(220,38,38,0.4)',
+          borderRight: '1px solid rgba(220,38,38,0.4)',
           alignSelf: 'flex-end',
         }}
       />
@@ -839,7 +1026,7 @@ const handlePreview = (id: string) => {
             fontFamily: "'Cormorant Garamond', serif",
             fontSize: '38px',
             fontWeight: 500,
-            color: '#F5F0E8',
+            color: '#111827',
             margin: 0,
           }}
         >
@@ -849,7 +1036,7 @@ const handlePreview = (id: string) => {
           style={{
             height: '1px',
             width: '72px',
-            background: 'rgba(201,149,60,0.45)',
+            background: 'rgba(220,38,38,0.45)',
             margin: '14px auto 0',
           }}
         />
@@ -861,7 +1048,7 @@ const handlePreview = (id: string) => {
         <div style={{ marginBottom: '44px' }}>
           <p
             style={{
-              color: 'rgba(201,149,60,0.75)',
+              color: '#dc2626',
               fontSize: '10px',
               letterSpacing: '0.28em',
               textTransform: 'uppercase',
@@ -876,7 +1063,7 @@ const handlePreview = (id: string) => {
               fontFamily: "'Cormorant Garamond', serif",
               fontSize: '34px',
               fontWeight: 400,
-              color: '#F5F0E8',
+              color: '#111827',
               lineHeight: 1.2,
               margin: 0,
             }}
@@ -900,7 +1087,7 @@ const handlePreview = (id: string) => {
             }}
           >
             <XCircle style={{ width: '16px', height: '16px', color: '#EF4444', flexShrink: 0, marginTop: '1px' }} />
-            <p style={{ color: '#FCA5A5', fontSize: '13px', margin: 0 }}>{loginError}</p>
+            <p style={{ color: '#b91c1c', fontSize: '13px', margin: 0 }}>{loginError}</p>
           </div>
         )}
  
@@ -915,7 +1102,7 @@ const handlePreview = (id: string) => {
                 fontSize: '10px',
                 letterSpacing: '0.2em',
                 textTransform: 'uppercase',
-                color: 'rgba(245,240,232,0.38)',
+                color: '#4b5563',
                 fontWeight: 600,
                 marginBottom: '12px',
               }}
@@ -930,7 +1117,7 @@ const handlePreview = (id: string) => {
                   bottom: '12px',
                   width: '15px',
                   height: '15px',
-                  color: 'rgba(201,149,60,0.5)',
+                  color: '#dc2626',
                 }}
               />
               <input
@@ -939,22 +1126,22 @@ const handlePreview = (id: string) => {
                   width: '100%',
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: '1px solid rgba(245,240,232,0.12)',
+                  borderBottom: '1px solid #d1d5db',
                   paddingLeft: '26px',
                   paddingBottom: '12px',
                   paddingTop: '4px',
-                  color: '#F5F0E8',
+                  color: '#111827',
                   fontSize: '15px',
                   outline: 'none',
-                  caretColor: '#C9953C',
+                  caretColor: '#dc2626',
                   transition: 'border-color 0.25s',
                   boxSizing: 'border-box',
                 }}
                 placeholder="admin"
                 value={username}
                 onChange={e => setUsername(e.target.value)}
-                onFocus={e => (e.target.style.borderBottomColor = 'rgba(201,149,60,0.65)')}
-                onBlur={e => (e.target.style.borderBottomColor = 'rgba(245,240,232,0.12)')}
+                onFocus={e => (e.target.style.borderBottomColor = '#dc2626')}
+                onBlur={e => (e.target.style.borderBottomColor = '#d1d5db')}
               />
             </div>
           </div>
@@ -967,7 +1154,7 @@ const handlePreview = (id: string) => {
                   fontSize: '10px',
                   letterSpacing: '0.2em',
                   textTransform: 'uppercase',
-                  color: 'rgba(245,240,232,0.38)',
+                  color: '#4b5563',
                   fontWeight: 600,
                 }}
               >
@@ -978,7 +1165,7 @@ const handlePreview = (id: string) => {
                 onClick={() => setShowResetModal(true)}
                 style={{
                   fontSize: '11px',
-                  color: 'rgba(201,149,60,0.65)',
+                  color: '#dc2626',
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',
@@ -986,8 +1173,8 @@ const handlePreview = (id: string) => {
                   letterSpacing: '0.05em',
                   transition: 'color 0.2s',
                 }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#C9953C')}
-                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(201,149,60,0.65)')}
+                onMouseEnter={e => (e.currentTarget.style.color = '#b91c1c')}
+                onMouseLeave={e => (e.currentTarget.style.color = '#dc2626')}
               >
                 Forgot password?
               </button>
@@ -1000,7 +1187,7 @@ const handlePreview = (id: string) => {
                   bottom: '12px',
                   width: '15px',
                   height: '15px',
-                  color: 'rgba(201,149,60,0.5)',
+                  color: '#dc2626',
                 }}
               />
               <input
@@ -1010,23 +1197,23 @@ const handlePreview = (id: string) => {
                   width: '100%',
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: '1px solid rgba(245,240,232,0.12)',
+                  borderBottom: '1px solid #d1d5db',
                   paddingLeft: '26px',
                   paddingRight: '36px',
                   paddingBottom: '12px',
                   paddingTop: '4px',
-                  color: '#F5F0E8',
+                  color: '#111827',
                   fontSize: '15px',
                   outline: 'none',
-                  caretColor: '#C9953C',
+                  caretColor: '#dc2626',
                   transition: 'border-color 0.25s',
                   boxSizing: 'border-box',
                 }}
                 placeholder="••••••••"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                onFocus={e => (e.target.style.borderBottomColor = 'rgba(201,149,60,0.65)')}
-                onBlur={e => (e.target.style.borderBottomColor = 'rgba(245,240,232,0.12)')}
+                onFocus={e => (e.target.style.borderBottomColor = '#dc2626')}
+                onBlur={e => (e.target.style.borderBottomColor = '#d1d5db')}
               />
               <button
                 type="button"
@@ -1039,7 +1226,7 @@ const handlePreview = (id: string) => {
                   border: 'none',
                   padding: 0,
                   cursor: 'pointer',
-                  color: 'rgba(201,149,60,0.5)',
+                  color: '#dc2626',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1060,8 +1247,8 @@ const handlePreview = (id: string) => {
             style={{
               width: '100%',
               padding: '15px',
-              background: 'linear-gradient(135deg, #B8832A 0%, #D4A84B 50%, #C9953C 100%)',
-              color: '#0A0908',
+              background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
+              color: '#ffffff',
               border: 'none',
               borderRadius: '2px',
               fontSize: '11px',
@@ -1094,7 +1281,7 @@ const handlePreview = (id: string) => {
             justifyContent: 'space-between',
             marginTop: '40px',
             paddingTop: '24px',
-            borderTop: '1px solid rgba(245,240,232,0.06)',
+            borderTop: '1px solid #e5e7eb',
           }}
         >
           <a
@@ -1103,14 +1290,14 @@ const handlePreview = (id: string) => {
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              color: 'rgba(245,240,232,0.28)',
+              color: '#6b7280',
               fontSize: '12px',
               textDecoration: 'none',
               letterSpacing: '0.04em',
               transition: 'color 0.2s',
             }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'rgba(245,240,232,0.6)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(245,240,232,0.28)')}
+            onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')}
+            onMouseLeave={e => (e.currentTarget.style.color = '#6b7280')}
           >
             <ArrowRightCircle style={{ width: '14px', height: '14px', transform: 'rotate(180deg)' }} />
             Back to Website
@@ -1119,7 +1306,7 @@ const handlePreview = (id: string) => {
           <div
             style={{
               fontSize: '10px',
-              color: 'rgba(245,240,232,0.18)',
+              color: '#9ca3af',
               fontFamily: 'monospace',
               letterSpacing: '0.04em',
             }}
@@ -1143,7 +1330,7 @@ const handlePreview = (id: string) => {
           alignItems: 'center',
           justifyContent: 'center',
           padding: '16px',
-          background: 'rgba(10,9,8,0.88)',
+          background: 'rgba(17,24,39,0.45)',
           backdropFilter: 'blur(10px)',
         }}
       >
@@ -1151,18 +1338,18 @@ const handlePreview = (id: string) => {
           style={{
             width: '100%',
             maxWidth: '380px',
-            background: '#131110',
-            border: '1px solid rgba(201,149,60,0.22)',
+            background: '#ffffff',
+            border: '1px solid rgba(220,38,38,0.22)',
             borderRadius: '4px',
             padding: '40px',
             position: 'relative',
           }}
         >
           {/* Corner brackets */}
-          <div style={{ position: 'absolute', top: 0,    left: 0,  width: '32px', height: '32px', borderTop: '1px solid rgba(201,149,60,0.5)', borderLeft: '1px solid rgba(201,149,60,0.5)' }} />
-          <div style={{ position: 'absolute', bottom: 0, right: 0, width: '32px', height: '32px', borderBottom: '1px solid rgba(201,149,60,0.5)', borderRight: '1px solid rgba(201,149,60,0.5)' }} />
+          <div style={{ position: 'absolute', top: 0,    left: 0,  width: '32px', height: '32px', borderTop: '1px solid rgba(220,38,38,0.5)', borderLeft: '1px solid rgba(220,38,38,0.5)' }} />
+          <div style={{ position: 'absolute', bottom: 0, right: 0, width: '32px', height: '32px', borderBottom: '1px solid rgba(220,38,38,0.5)', borderRight: '1px solid rgba(220,38,38,0.5)' }} />
  
-          <p style={{ color: 'rgba(201,149,60,0.7)', fontSize: '10px', letterSpacing: '0.22em', textTransform: 'uppercase', fontWeight: 600, marginBottom: '8px' }}>
+          <p style={{ color: '#dc2626', fontSize: '10px', letterSpacing: '0.22em', textTransform: 'uppercase', fontWeight: 600, marginBottom: '8px' }}>
             Security
           </p>
           <h3
@@ -1170,13 +1357,13 @@ const handlePreview = (id: string) => {
               fontFamily: "'Cormorant Garamond', serif",
               fontSize: '26px',
               fontWeight: 400,
-              color: '#F5F0E8',
+              color: '#111827',
               margin: '0 0 8px',
             }}
           >
             Reset Password
           </h3>
-          <p style={{ color: 'rgba(245,240,232,0.32)', fontSize: '13px', margin: '0 0 32px' }}>
+          <p style={{ color: '#6b7280', fontSize: '13px', margin: '0 0 32px' }}>
             Enter a new password for the admin account.
           </p>
  
@@ -1190,18 +1377,18 @@ const handlePreview = (id: string) => {
               width: '100%',
               background: 'transparent',
               border: 'none',
-              borderBottom: '1px solid rgba(245,240,232,0.12)',
+              borderBottom: '1px solid #d1d5db',
               padding: '8px 0 14px',
-              color: '#F5F0E8',
+              color: '#111827',
               fontSize: '15px',
               outline: 'none',
-              caretColor: '#C9953C',
+              caretColor: '#dc2626',
               marginBottom: '36px',
               boxSizing: 'border-box',
               transition: 'border-color 0.25s',
             }}
-            onFocus={e => (e.target.style.borderBottomColor = 'rgba(201,149,60,0.65)')}
-            onBlur={e => (e.target.style.borderBottomColor = 'rgba(245,240,232,0.12)')}
+            onFocus={e => (e.target.style.borderBottomColor = '#dc2626')}
+            onBlur={e => (e.target.style.borderBottomColor = '#d1d5db')}
           />
  
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -1212,21 +1399,21 @@ const handlePreview = (id: string) => {
                 fontSize: '11px',
                 letterSpacing: '0.12em',
                 textTransform: 'uppercase',
-                color: 'rgba(245,240,232,0.4)',
+                color: '#6b7280',
                 background: 'transparent',
-                border: '1px solid rgba(245,240,232,0.1)',
+                border: '1px solid #d1d5db',
                 borderRadius: '2px',
                 cursor: 'pointer',
                 fontWeight: 500,
                 transition: 'border-color 0.2s, color 0.2s',
               }}
               onMouseEnter={e => {
-                e.currentTarget.style.borderColor = 'rgba(245,240,232,0.25)';
-                e.currentTarget.style.color = 'rgba(245,240,232,0.7)';
+                e.currentTarget.style.borderColor = '#9ca3af';
+                e.currentTarget.style.color = '#111827';
               }}
               onMouseLeave={e => {
-                e.currentTarget.style.borderColor = 'rgba(245,240,232,0.1)';
-                e.currentTarget.style.color = 'rgba(245,240,232,0.4)';
+                e.currentTarget.style.borderColor = '#d1d5db';
+                e.currentTarget.style.color = '#6b7280';
               }}
             >
               Cancel
@@ -1238,8 +1425,8 @@ const handlePreview = (id: string) => {
                 fontSize: '11px',
                 letterSpacing: '0.12em',
                 textTransform: 'uppercase',
-                color: '#0A0908',
-                background: '#C9953C',
+                color: '#ffffff',
+                background: '#dc2626',
                 border: 'none',
                 borderRadius: '2px',
                 cursor: 'pointer',
@@ -1258,19 +1445,17 @@ const handlePreview = (id: string) => {
  
     {/* Placeholder styles for inputs */}
     <style>{`
-      input::placeholder { color: rgba(245,240,232,0.18) !important; }
+      input::placeholder { color: #9ca3af !important; }
       input:-webkit-autofill,
       input:-webkit-autofill:hover,
       input:-webkit-autofill:focus {
-        -webkit-text-fill-color: #F5F0E8 !important;
-        -webkit-box-shadow: 0 0 0px 1000px #0A0908 inset !important;
+        -webkit-text-fill-color: #111827 !important;
+        -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
         transition: background-color 5000s ease-in-out 0s;
       }
     `}</style>
   </div>
 );
-
-
   return (
     <div className="min-h-screen bg-gray-50 flex relative max-sm:overflow-x-hidden">
       {/* Sidebar - Changed from Dark to White Theme */}
@@ -1480,7 +1665,8 @@ const handlePreview = (id: string) => {
                      <th className="p-4">Property / Plot</th>
                      <th className="p-4">Source</th>
                      <th className="p-4">Status</th>
-                     <th className="p-4 text-right">Assigned Agent</th>
+                      <th className="p-4 text-right">Assigned Agent</th>
+                      <th className="p-4 text-right">Action</th>
                    </tr>
                  </thead>
 
@@ -1496,7 +1682,7 @@ const handlePreview = (id: string) => {
 
                       {/* CONTACT */}
                        <td className="p-4 text-sm space-y-1 max-sm:block max-sm:p-0 max-sm:mt-3">
-                       <a href={`tel:${lead.phone}`} className="flex items-center gap-2 text-blue-600 hover:underline">
+                       <a href={`tel:${lead.phone}`} className="flex items-center gap-2 text-red-600 hover:underline">
                           <Phone size={14}/> {lead.phone}
                        </a>
                          {lead.email && (
@@ -1510,12 +1696,12 @@ const handlePreview = (id: string) => {
                         <td className="p-4 text-sm max-sm:block max-sm:p-0 max-sm:mt-3">
                          {lead.propertyTitle ? (
                          <>
-                            <div className="font-semibold text-blue-600">
+                            <div className="font-semibold text-red-600">
                               {lead.propertyTitle}
                             </div>
 
                            {lead.plotNumber && (
-                             <div className="text-xs font-semibold text-purple-600">
+                             <div className="text-xs font-semibold text-yellow-700">
                              Plot #{lead.plotNumber}
                              </div>
                            )}
@@ -1542,11 +1728,11 @@ const handlePreview = (id: string) => {
                        <span
                           className={`px-2 py-1 rounded-full text-xs font-bold ${
                            lead.status === 'New Enquiry'
-                             ? 'bg-blue-100 text-blue-700'
+                             ? 'bg-red-100 text-red-700'
                              : lead.status === 'Contacted'
-                             ? 'bg-indigo-100 text-indigo-700'
+                             ? 'bg-yellow-100 text-yellow-800'
                              : lead.status === 'Site Visit Scheduled'
-                             ? 'bg-purple-100 text-purple-700'
+                             ? 'bg-red-50 text-red-700'
                              : lead.status === 'Negotiation'
                              ? 'bg-yellow-100 text-yellow-800'
                              : lead.status === 'Closed'
@@ -1574,6 +1760,17 @@ const handlePreview = (id: string) => {
                        </select>
                       </td>
 
+                      {/* DELETE */}
+                      <td className="p-4 text-right max-sm:block max-sm:p-0 max-sm:mt-3">
+                        <button
+                          onClick={() => deleteLead(lead.id)}
+                          className="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 p-2 rounded-lg transition-colors max-sm:inline-flex max-sm:items-center max-sm:gap-2"
+                          title="Delete Lead"
+                        >
+                          <Trash2 size={16}/>
+                        </button>
+                      </td>
+
                     </tr>
 
                     {/* 🔴 ACTIVITY PANEL */}
@@ -1592,11 +1789,11 @@ const handlePreview = (id: string) => {
 
                      const statusClass =
                         status === 'New Enquiry'
-                         ? 'bg-blue-100 text-blue-700'
+                         ? 'bg-red-100 text-red-700'
                          : status === 'Contacted'
-                         ? 'bg-indigo-100 text-indigo-700'
+                         ? 'bg-yellow-100 text-yellow-800'
                          : status === 'Site Visit Scheduled'
-                         ? 'bg-purple-100 text-purple-700'
+                         ? 'bg-red-50 text-red-700'
                          : status === 'Negotiation'
                          ? 'bg-yellow-100 text-yellow-800'
                          : status === 'Closed'
@@ -1773,7 +1970,7 @@ const handlePreview = (id: string) => {
                             <span className="hidden max-sm:block text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-2">Demand Level</span>
                             <div className="flex gap-4">
                                 <div className="flex items-center gap-1 text-gray-600" title="Views">
-                                    <Eye size={14} className="text-blue-500"/>
+                                    <Eye size={14} className="text-red-500"/>
                                     <span className="font-medium">{p.stats?.views || 0}</span>
                                 </div>
                                 <div className="flex items-center gap-1 text-gray-600" title="Enquiries">
@@ -1787,12 +1984,20 @@ const handlePreview = (id: string) => {
                           ₹{(p.price/100000).toFixed(1)}L
                         </td>
                         <td className="p-4 text-right max-sm:block max-sm:p-0 max-sm:mt-4">
-                          <button 
-                            onClick={() => handleEditProperty(p)} 
-                            className="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ml-auto max-sm:w-full max-sm:justify-center max-sm:py-2"
-                          >
-                            <SettingsIcon size={14}/> Manage
-                          </button>
+                          <div className="flex justify-end gap-2 max-sm:justify-start">
+                            <button 
+                              onClick={() => handleEditProperty(p)} 
+                              className="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 max-sm:px-2"
+                            >
+                              <SettingsIcon size={14}/> Manage
+                            </button>
+                            <button 
+                              onClick={() => deleteProperty(p.id)} 
+                              className="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 max-sm:px-2"
+                            >
+                              <Trash2 size={14}/> Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1829,7 +2034,7 @@ const handlePreview = (id: string) => {
         {/* CONTACT — EMAIL + PHONE + EXPERIENCE */}
         <td className="p-4 text-sm space-y-1 max-sm:block max-sm:p-0 max-sm:mt-3">
 
-          <div className="flex items-center gap-2 text-blue-600">
+          <div className="flex items-center gap-2 text-red-600">
             <Mail size={14} />
             {app.email}
           </div>
@@ -1967,7 +2172,7 @@ const handlePreview = (id: string) => {
 
                <button
                  type="button"
-                className="text-xs text-blue-600"
+                className="text-xs text-red-600"
                  onClick={()=>{
                    const pwd = Math.random().toString(36).slice(-8);
                    setAgentForm({...agentForm,password:pwd});
@@ -1981,7 +2186,7 @@ const handlePreview = (id: string) => {
                  value={agentForm.role || ''}
                  onChange={(e)=>{
                    const role = e.target.value;
-                   setAgentForm({...agentForm, role});
+                    setAgentForm({...agentForm, role: role as AgentRole});
                    setEditingPermissions([]);
                  }}
                >
@@ -2224,8 +2429,8 @@ const handlePreview = (id: string) => {
                         </div>
 
                         {/* SEO PREVIEW SECTION */}
-                        <div className="mt-6 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
-                            <label className="block text-xs font-bold mb-3 text-blue-600 uppercase flex items-center gap-2"><Globe size={12}/> Google Search Preview</label>
+                        <div className="mt-6 p-4 bg-red-50/50 rounded-xl border border-red-100">
+                            <label className="block text-xs font-bold mb-3 text-red-600 uppercase flex items-center gap-2"><Globe size={12}/> Google Search Preview</label>
                             {seoPreview ? (
                               <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 font-sans">
                                   <div className="text-[#1a0dab] text-lg hover:underline cursor-pointer truncate mb-1">{seoPreview.metaTitle}</div>
@@ -2283,7 +2488,7 @@ const handlePreview = (id: string) => {
                             <p className="mb-4">No inventory map created.</p>
                             <div className="flex items-center justify-center gap-2 max-sm:flex-col max-sm:px-4">
                                 <input type="number" className="w-20 p-2 border border-gray-300 rounded text-sm text-center bg-white text-gray-900" value={genParams.count} onChange={(e) => setGenParams({...genParams, count: Number(e.target.value)})} placeholder="Qty"/>
-                                <button onClick={handleGenerateInventory} className="px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 flex items-center gap-2"><Grid size={14}/> Generate Grid</button>
+                                <button onClick={handleGenerateInventory} className="px-4 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 flex items-center gap-2"><Grid size={14}/> Generate Grid</button>
                             </div>
                         </div>
                     )}
@@ -2311,30 +2516,30 @@ const handlePreview = (id: string) => {
                             </div>
 
                             {(editingPlot.status === 'Sold' || editingPlot.status === 'Reserved' || editingPlot.status === 'Token Paid') && (
-                                <div className="animate-fade-in bg-blue-50 p-3 rounded-lg border border-blue-100">
-                                    <p className="text-[10px] text-blue-600 mb-2 font-bold uppercase tracking-wider flex items-center gap-1">
+                                <div className="animate-fade-in bg-red-50 p-3 rounded-lg border border-red-100">
+                                    <p className="text-[10px] text-red-600 mb-2 font-bold uppercase tracking-wider flex items-center gap-1">
                                         <Database size={10}/> Links to Client Database
                                     </p>
                                     <div className="space-y-2">
                                         <div>
-                                            <label className="block text-xs font-bold text-blue-800 uppercase mb-1 flex items-center gap-1">
+                                            <label className="block text-xs font-bold text-red-800 uppercase mb-1 flex items-center gap-1">
                                                 <User size={12}/> Buyer / Client Name
                                             </label>
                                             <input 
                                                 autoFocus
-                                                className="w-full p-2 rounded border border-blue-200 text-sm bg-white text-gray-900"
+                                                className="w-full p-2 rounded border border-red-200 text-sm bg-white text-gray-900"
                                                 value={editingPlot.buyerName || ''}
                                                 onChange={(e) => setEditingPlot({...editingPlot, buyerName: e.target.value})}
                                                 placeholder="Enter Name..."
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-xs font-bold text-blue-800 uppercase mb-1 flex items-center gap-1">
+                                            <label className="block text-xs font-bold text-red-800 uppercase mb-1 flex items-center gap-1">
                                                 <Phone size={12}/> Buyer Phone (Required)
                                             </label>
                                             <input 
                                                 type="tel"
-                                                className="w-full p-2 rounded border border-blue-200 text-sm bg-white text-gray-900"
+                                                className="w-full p-2 rounded border border-red-200 text-sm bg-white text-gray-900"
                                                 value={editingPlot.buyerPhone || ''}
                                                 onChange={(e) => setEditingPlot({...editingPlot, buyerPhone: e.target.value})}
                                                 placeholder="Unique Phone Number"
@@ -2458,10 +2663,10 @@ const PagePreviewCard: React.FC<{
 );
 
 const SourceIcon: React.FC<{ source: string }> = ({ source }) => {
-  if (source.includes('Website')) return <Globe size={14} className="text-blue-500"/>;
-  if (source.includes('Walk-in')) return <User size={14} className="text-orange-500"/>;
+  if (source.includes('Website')) return <Globe size={14} className="text-red-500"/>;
+  if (source.includes('Walk-in')) return <User size={14} className="text-yellow-600"/>;
   if (source.includes('Referral')) return <Users size={14} className="text-green-500"/>;
-  if (source.includes('Facebook')) return <MessageCircle size={14} className="text-indigo-500"/>;
+  if (source.includes('Facebook')) return <MessageCircle size={14} className="text-red-500"/>;
   return <LayoutDashboard size={14} className="text-gray-400"/>;
 };
 

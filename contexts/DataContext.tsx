@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { Property, Agent, AgentApplication, Client, Lead, ClientInvestment, Referral, Staff } from '../types';
-import { PROPERTIES, AGENTS, CLIENTS, LEADS } from '../constants';
+import { PROPERTIES, AGENTS, CLIENTS } from '../constants';
 import { generateMetadata } from '../utils/metadataGenerator';
 import { notifyNewLead } from "../leadNotifier";
 import { BlogPost, PublishStatus, LegalPageType, SEOPageSnapshot } from '../types';
@@ -197,7 +197,6 @@ interface DataContextType {
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [isHydrated, setIsHydrated] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
 
   const [agents, setAgents] = useState<Agent[]>(() => {
@@ -229,7 +228,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const [leads, setLeads] = useState<Lead[]>(() => {
     const saved = localStorage.getItem("leads");
-    return saved ? JSON.parse(saved) : LEADS;
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [pendingReceipts, setPendingReceipts] = useState<any[]>([]);
@@ -654,8 +653,6 @@ const getLegalPage = useCallback((type: LegalPageType) => {
     } catch (err) {
       console.log("⚠️ Pull from cloud failed:", err);
       throw err;
-    } finally {
-      setIsHydrated(true);
     }
     return results;
   }, []);
@@ -729,8 +726,6 @@ const getLegalPage = useCallback((type: LegalPageType) => {
         }
       } catch {
         // offline safe
-      } finally {
-        setIsHydrated(true);
       }
     };
     init();
@@ -1079,6 +1074,8 @@ savePropertyToAPI(next)
 
   setLeads(prev => [enrichedLead, ...prev]);
 
+  notifyNewLead(enrichedLead);
+
   if (matchedProperty) {
     updateProperty(matchedProperty.id, {
       stats: {
@@ -1258,9 +1255,6 @@ const updateLead = useCallback((id: string, updates: Partial<Lead>) => {
         console.error("Manual SEO crawl failed", e);
       }
     }, [properties, blogs]);
-
-
-  if (!isHydrated) return null;
 
   return (
     <DataContext.Provider value={{

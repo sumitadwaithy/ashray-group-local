@@ -42,15 +42,27 @@ const PremiumEditor: React.FC<PremiumEditorProps> = ({ content, onChange, onInli
   };
 
   const restoreSelection = () => {
-    if (!editorRef.current) return;
-    editorRef.current.focus();
-    if (lastSelection.current) {
-      const sel = window.getSelection();
-      if (sel) {
+    const editor = editorRef.current;
+    const sel = window.getSelection();
+    if (!editor || !sel) return;
+
+    editor.focus();
+    try {
+      if (lastSelection.current && editor.contains(lastSelection.current.commonAncestorContainer)) {
         sel.removeAllRanges();
         sel.addRange(lastSelection.current);
+        return;
       }
+    } catch {
+      // A content update can invalidate the saved range; place the caret safely at the end instead.
     }
+
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    lastSelection.current = range.cloneRange();
   };
 
   const getSelectedCell = (): HTMLTableCellElement | null => {
@@ -72,18 +84,19 @@ const PremiumEditor: React.FC<PremiumEditorProps> = ({ content, onChange, onInli
   return null;
 };
 
-const getSelectedTable = () => {
-  const cell = getSelectedCell();
-  return cell?.closest("table") || null;
-};
-
-
 const deleteRow = () => {
   const cell = getSelectedCell();
   if (!cell) return;
 
   const row = cell.parentElement;
-  row?.remove();
+  const table = cell.closest('table');
+  if (!row || !table) return;
+
+  if (table.rows.length === 1) {
+    table.remove();
+  } else {
+    row.remove();
+  }
 
   handleUpdate();
 };
@@ -96,6 +109,12 @@ const deleteColumn = () => {
   if (!table) return;
 
   const index = Array.from(cell.parentElement!.children).indexOf(cell);
+
+  if (cell.parentElement!.children.length === 1) {
+    table.remove();
+    handleUpdate();
+    return;
+  }
 
   table.querySelectorAll('tr').forEach(row => {
     row.children[index]?.remove();
@@ -151,23 +170,26 @@ const addColumn = () => {
 };
 
   const execCommand = (command: string, value: string = '') => {
-  restoreSelection();
+    restoreSelection();
+    document.execCommand('styleWithCSS', false, 'true');
+    const finalValue = command === 'formatBlock' ? `<${value.toLowerCase().replace(/[<>]/g, '')}>` : value;
+    document.execCommand(command, false, finalValue);
+    saveSelection();
+    handleUpdate();
+  };
 
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0) return;
-
-  document.execCommand('styleWithCSS', false, 'true');
-
-  const finalValue =
-    command === 'formatBlock'
-      ? value.toLowerCase()
-      : value;
-
-  document.execCommand(command, false, finalValue);
-
-  saveSelection();
-  handleUpdate();
-};
+  const applyBlockStyle = (property: 'lineHeight' | 'backgroundColor', value: string) => {
+    restoreSelection();
+    const selection = window.getSelection();
+    const node = selection?.anchorNode;
+    const element = node instanceof HTMLElement ? node : node?.parentElement;
+    const block = element?.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, div') as HTMLElement | null;
+    if (block && editorRef.current?.contains(block)) {
+      block.style[property] = value;
+      saveSelection();
+      handleUpdate();
+    }
+  };
 
   const toggleMenu = (menuName: string) => {
     setActiveMenu(prev => (prev === menuName ? null : menuName));
@@ -217,9 +239,10 @@ const addColumn = () => {
     restoreSelection();
     const sel = window.getSelection();
     const selectedText = sel?.toString() || "";
-    const url = prompt('Enter link URL (e.g., https://google.com):', 'https://');
+    const rawUrl = prompt('Enter link URL (e.g., https://google.com):', 'https://')?.trim();
 
-    if (url && url !== 'https://' && url !== '') {
+    if (rawUrl && rawUrl !== 'https://' && !/^javascript:/i.test(rawUrl)) {
+      const url = /^(https?:|mailto:|tel:|#|\/)/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
       restoreSelection();
       if (selectedText.length > 0) {
         document.execCommand('createLink', false, url);
@@ -229,12 +252,19 @@ const addColumn = () => {
           (link as HTMLElement).style.color = '#4f46e5';
           (link as HTMLElement).style.textDecoration = 'underline';
           link.setAttribute('target', '_blank');
+          link.setAttribute('rel', 'noopener noreferrer');
         }
       } else {
         const text = prompt('Enter Link Label:', 'Click here');
         if (text) {
-          const html = `<a href="${url}" style="color: #4f46e5; text-decoration: underline;" target="_blank">${text}</a>`;
-          document.execCommand('insertHTML', false, html);
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = text;
+          link.style.color = '#4f46e5';
+          link.style.textDecoration = 'underline';
+          document.execCommand('insertHTML', false, link.outerHTML);
         }
       }
       handleUpdate();
@@ -535,14 +565,14 @@ const addColumn = () => {
       )}
 
       <div className="flex items-center gap-2">
-        <label className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 cursor-pointer hover:border-indigo-200 hover:bg-indigo-50/30 transition-all shadow-sm">
+        <label onMouseDown={saveSelection} className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 cursor-pointer hover:border-indigo-200 hover:bg-indigo-50/30 transition-all shadow-sm">
           <span className="material-icons-outlined text-indigo-500 text-[18px]">add_photo_alternate</span>
           Insert Image
           <input type="file" className="hidden" accept="image/*" onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) {
               const reader = new FileReader();
-              reader.onload = () => execCommand('insertHTML', `<img src="${reader.result}" alt="Blog" /><p><br></p>`);
+              reader.onload = () => execCommand('insertHTML', `<img id="image-${Date.now()}" src="${reader.result}" alt="Blog image" style="max-width:100%;height:auto;border-radius:12px;margin:16px 0;cursor:pointer" /><p><br></p>`);
               reader.readAsDataURL(file);
             }
           }} onMouseDown={saveSelection} />
@@ -769,12 +799,7 @@ const addColumn = () => {
                type="color"
                className="w-5 h-5 cursor-pointer rounded border-none p-0 bg-transparent"
                title="Paragraph Background"
-               onInput={(e) =>
-                 execCommand(
-                    'insertHTML',
-                    `<span style="background:${(e.target as HTMLInputElement).value}">${window.getSelection()?.toString()}</span>`
-                 )
-                }
+               onInput={(e) => applyBlockStyle('backgroundColor', (e.target as HTMLInputElement).value)}
               />
 
               <ToolbarButton
@@ -818,10 +843,7 @@ const addColumn = () => {
                       key={s}
                       onMouseDown={(e) => {
                         e.preventDefault();
-                        execCommand(
-                          'insertHTML',
-                          `<div style="line-height:${s}">${window.getSelection()?.toString()}</div>`
-                        );
+                        applyBlockStyle('lineHeight', s);
                       }}
                       className="w-full px-4 py-2 text-left text-[11px] hover:bg-red-50 font-bold"
                     >
@@ -884,9 +906,7 @@ const addColumn = () => {
         <p><br/></p>
       `;
 
-      document.execCommand('insertHTML', false, table);
-      saveSelection();
-      handleUpdate();
+      execCommand('insertHTML', table);
     }}
     label="Insert Table"
   />
@@ -916,7 +936,7 @@ const addColumn = () => {
       pre.appendChild(code);
 
       range.deleteContents();
-range.insertNode(pre);
+      range.insertNode(pre);
 
 const p = document.createElement('p');
 p.innerHTML = '<br>';
@@ -943,18 +963,6 @@ sel.addRange(newRange);
             <ToolbarButton icon={isFullscreen ? 'fullscreen_exit' : 'fullscreen'} onClick={() => setIsFullscreen(!isFullscreen)} label="Fullscreen" />
           </div>
         </div>
-
-        {tableUI?.visible && (
-  <div
-    className="fixed z-[999] flex items-center gap-1 bg-white border border-slate-200 rounded-xl shadow-xl p-1"
-    style={{ left: tableUI.x, top: tableUI.y }}
-  >
-    <ToolbarButton icon="add" onClick={addRow} label="Row +" />
-    <ToolbarButton icon="remove" onClick={deleteRow} label="Row -" />
-    <ToolbarButton icon="view_column" onClick={addColumn} label="Col +" />
-    <ToolbarButton icon="delete" onClick={deleteColumn} label="Col -" />
-  </div>
-)}
 
         {/* Editor Body */}
         <div className="bg-white flex-1 overflow-y-auto">

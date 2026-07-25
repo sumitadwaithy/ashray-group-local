@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { storage } from "./services/storage";
 
+const ASHRAY_LOGO = '/logo.png';
+
 /* =========================
    TYPES
 ========================= */
@@ -38,9 +40,9 @@ export interface SeoSettings {
 const defaultBranding: BrandingData = {
   siteTitle: "Ashray Group",
   footerDescription: "",
-  primaryLogoLight: null,
-  primaryLogoDark: null,
-  favicon: null
+  primaryLogoLight: ASHRAY_LOGO,
+  primaryLogoDark: ASHRAY_LOGO,
+  favicon: ASHRAY_LOGO
 };
 
 const defaultContact: ContactData = {
@@ -95,7 +97,13 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [branding, setBranding] = useState<BrandingData>(() => {
     const stored = storage.get<any>("site_settings");
-    return stored?.branding || defaultBranding;
+    return {
+      ...defaultBranding,
+      ...stored?.branding,
+      primaryLogoLight: ASHRAY_LOGO,
+      primaryLogoDark: ASHRAY_LOGO,
+      favicon: ASHRAY_LOGO,
+    };
   });
 
   const [contact, setContact] = useState<ContactData>(() => {
@@ -115,17 +123,10 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     document.title = branding.siteTitle;
 
-    if (branding.favicon) {
-      let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
+    const link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
+    if (!link) return;
 
-      if (!link) {
-        link = document.createElement("link");
-        link.rel = "icon";
-        document.head.appendChild(link);
-      }
-
-      link.href = branding.favicon;
-    }
+    link.href = ASHRAY_LOGO;
   }, [branding]);
 
   /* =========================
@@ -133,7 +134,13 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   ========================= */
 
   const updateBranding = (data: Partial<BrandingData>) => {
-    const updated = { ...branding, ...data };
+    const updated = {
+      ...branding,
+      ...data,
+      primaryLogoLight: ASHRAY_LOGO,
+      primaryLogoDark: ASHRAY_LOGO,
+      favicon: ASHRAY_LOGO,
+    };
     setBranding(updated);
 
     const fullSettings = storage.get<any>("site_settings") || {};

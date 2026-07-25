@@ -2,7 +2,7 @@
 
 import { Lead } from "./types";
 
-const ADMIN_WHATSAPP = "91XXXXXXXXXX"; // your number (no +)
+const ADMIN_WHATSAPP = "918888854912";
 
 export const notifyNewLead = async (lead: Lead) => {
   const message =

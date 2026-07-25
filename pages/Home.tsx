@@ -93,18 +93,18 @@ const featuredBlogPosts = useMemo(() => {
         <div className="relative z-10 w-full max-w-5xl px-4 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-yellow-400 text-sm font-bold mb-8 animate-fade-in">
             <Star className="w-4 h-4 fill-yellow-400" />
-            <span className="tracking-widest uppercase">Premium Real Estate in Nagpur</span>
+            <span className="tracking-widest uppercase">{t('home_premium_badge')}</span>
           </div>
 
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-8 font-playfair tracking-tight leading-[1.1]">
-            Build Your Legacy on <br />
+            {t('home_hero_title_1')} <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 to-yellow-500">
-              Trusted Land
+              {t('home_hero_title_2')}
             </span>
           </h1>
           
           <p className="text-xl md:text-2xl text-gray-200 mb-12 max-w-3xl mx-auto font-light">
-             Ashray Group brings you NMRDA & NIT sanctioned layouts in Nagpur's most promising investment corridors.
+             {t('home_hero_subtitle')}
           </p>
 
           {/* Glassmorphism Search Bar */}
@@ -120,7 +120,7 @@ const featuredBlogPosts = useMemo(() => {
                    value={location}
                    onChange={(e) => setLocation(e.target.value)}
                 >
-                  <option value="" className="text-gray-900">Any Location</option>
+                  <option value="" className="text-gray-900">{t('any_location')}</option>
                   {availableLocations.map(l => {
                     const locale = locationLookup[l];
                     return (
@@ -142,7 +142,7 @@ const featuredBlogPosts = useMemo(() => {
                    value={propertyType}
                    onChange={(e) => setPropertyType(e.target.value)}
                 >
-                  <option value="all" className="text-gray-900">All Plot Types</option>
+                  <option value="all" className="text-gray-900">{t('all_plot_types')}</option>
                   {PLOT_TYPES.map(t => <option key={t} value={t} className="text-gray-900">{t}</option>)}
                 </select>
                 <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" size={16} />
@@ -153,7 +153,7 @@ const featuredBlogPosts = useMemo(() => {
                 className="w-full md:w-auto bg-red-600 hover:bg-red-700 text-white h-14 px-10 rounded-2xl font-bold transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-600/30 hover:scale-105 active:scale-95"
               >
                 <Search className="w-5 h-5" />
-                Explore
+                {t('explore')}
               </button>
             </form>
           </div>
@@ -164,10 +164,10 @@ const featuredBlogPosts = useMemo(() => {
       <section className="py-12 bg-gray-50 border-b border-gray-100">
          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">NMRDA</span> APPROVED</div>
-               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">NIT</span> SANCTIONED</div>
-               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">RL</span> AUTHORIZED</div>
-               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">RERA</span> REGISTERED</div>
+               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">NMRDA</span> {t('approved')}</div>
+               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">NIT</span> {t('sanctioned')}</div>
+               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">RL</span> {t('authorized')}</div>
+               <div className="flex items-center gap-2 font-bold text-gray-800"><span className="text-red-600 text-2xl font-playfair">RERA</span> {t('registered')}</div>
             </div>
          </div>
       </section>
@@ -176,14 +176,14 @@ const featuredBlogPosts = useMemo(() => {
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4 font-playfair">Investment Categories</h2>
-            <p className="text-gray-500 max-w-2xl mx-auto">Diverse land options tailored for high-growth residential and commercial development.</p>
+            <h2 className="text-4xl font-bold text-gray-900 mb-4 font-playfair">{t('investment_categories')}</h2>
+            <p className="text-gray-500 max-w-2xl mx-auto">{t('investment_categories_desc')}</p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            <QuickFilterButton icon={<Map />} label="NMRDA Layouts" color="bg-orange-50 text-orange-700 hover:bg-orange-600 hover:text-white" />
-            <QuickFilterButton icon={<Star />} label="Premium Plots" color="bg-yellow-50 text-yellow-700 hover:bg-yellow-600 hover:text-white" />
-            <QuickFilterButton icon={<Building />} label="Commercial Land" color="bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white" />
-            <QuickFilterButton icon={<Briefcase />} label="Mihan Special" color="bg-red-50 text-red-700 hover:bg-red-600 hover:text-white" />
+            <QuickFilterButton icon={<Map />} label={t('nmrda_layouts')} color="bg-orange-50 text-orange-700 hover:bg-orange-600 hover:text-white" />
+            <QuickFilterButton icon={<Star />} label={t('premium_plots')} color="bg-yellow-50 text-yellow-700 hover:bg-yellow-600 hover:text-white" />
+            <QuickFilterButton icon={<Building />} label={t('commercial_land')} color="bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white" />
+            <QuickFilterButton icon={<Briefcase />} label={t('mihan_special')} color="bg-red-50 text-red-700 hover:bg-red-600 hover:text-white" />
           </div>
         </div>
       </section>
@@ -193,7 +193,7 @@ const featuredBlogPosts = useMemo(() => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
             <div>
-              <div className="text-red-600 font-bold text-sm uppercase tracking-widest mb-2">Featured Collection</div>
+              <div className="text-red-600 font-bold text-sm uppercase tracking-widest mb-2">{t('featured_collection')}</div>
               <h2 className="text-4xl font-bold text-gray-900 font-playfair">{t('featured_properties')}</h2>
             </div>
             <button onClick={() => navigate('/search')} className="group flex items-center gap-2 text-gray-900 font-bold hover:text-red-600 transition-colors">
@@ -222,17 +222,17 @@ const featuredBlogPosts = useMemo(() => {
               />
               <div className="absolute -bottom-10 -right-10 bg-red-600 text-white p-8 rounded-2xl shadow-xl z-20 hidden md:block">
                  <div className="text-4xl font-bold font-playfair mb-1">6+</div>
-                 <div className="text-sm font-medium opacity-90 uppercase tracking-widest">Years of Trust</div>
+                 <div className="text-sm font-medium opacity-90 uppercase tracking-widest">{t('years_of_trust')}</div>
               </div>
             </div>
             <div>
-              <div className="text-red-600 font-bold text-sm uppercase tracking-widest mb-4">Our Philosophy</div>
-              <h2 className="text-4xl font-bold text-gray-900 mb-6 font-playfair leading-tight">Legacy of Building <br /> Excellence Since 2018</h2>
+              <div className="text-red-600 font-bold text-sm uppercase tracking-widest mb-4">{t('philosophy_title')}</div>
+              <h2 className="text-4xl font-bold text-gray-900 mb-6 font-playfair leading-tight">{t('home_philosophy_title')}</h2>
               <p className="text-gray-600 text-lg mb-8 leading-relaxed">
-                Ashray Group has a long-standing heritage in real estate. We create enduring spaces that combine value and quality, consistently delivering properties that proliferate over time.
+                {t('home_philosophy_desc')}
               </p>
               <ul className="space-y-4 mb-10">
-                {['Clear Title Properties', 'Fast Growth Localities', 'Legal Assistance', 'Transparent Dealings'].map((item) => (
+                {[t('clear_title_properties'), t('fast_growth_localities'), t('legal_assistance'), t('transparent_dealings')].map((item) => (
                   <li key={item} className="flex items-center gap-3 text-gray-800 font-medium">
                     <div className="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center">
                       <ArrowRight size={14} />
@@ -242,7 +242,7 @@ const featuredBlogPosts = useMemo(() => {
                 ))}
               </ul>
               <button onClick={() => navigate('/contact')} className="bg-gray-900 text-white px-10 py-4 rounded-xl font-bold hover:bg-black transition-colors shadow-lg">
-                About Our Group
+                {t('about_our_group')}
               </button>
             </div>
           </div>
@@ -257,7 +257,7 @@ const featuredBlogPosts = useMemo(() => {
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
         <div className="max-w-4xl mx-auto px-4 text-center text-white relative z-10">
           <h2 className="text-4xl md:text-5xl font-bold mb-8 font-playfair">{t('ready_journey')}</h2>
-          <p className="text-red-100 mb-12 text-xl font-light">Join 1000+ happy families who found their perfect investment with us.</p>
+          <p className="text-red-100 mb-12 text-xl font-light">{t('home_cta_desc')}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button 
               onClick={() => navigate('/contact')}
@@ -269,7 +269,7 @@ const featuredBlogPosts = useMemo(() => {
               onClick={() => navigate('/search')}
               className="bg-red-700/50 backdrop-blur-sm border border-white/20 text-white px-12 py-4 rounded-2xl font-bold hover:bg-red-700/80 transition-all shadow-xl hover:scale-105 active:scale-95"
             >
-              Browse Inventory
+              {t('browse_inventory')}
             </button>
           </div>
         </div>

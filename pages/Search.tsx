@@ -136,7 +136,7 @@ const [filters, setFilters] = useState({
               {/* Locality */}
               <div className="mb-6">
                 <label className="block text-xs font-bold text-gray-400 uppercase mb-2 flex items-center gap-1">
-                  <MapPin size={12}/> Locality
+                  <MapPin size={12}/> {t('locality')}
                 </label>
 
                 <select
@@ -144,7 +144,7 @@ const [filters, setFilters] = useState({
                   value={filters.locality}
                   onChange={(e) => handleFilterChange('locality', e.target.value)}
                 >
-                  <option value="all">Any Locality</option>
+                  <option value="all">{t('any_location')}</option>
                   {NAGPUR_LOCALITIES.map(l => <option key={l} value={l}>{l}</option>)}
                 </select>
               </div>
@@ -152,7 +152,7 @@ const [filters, setFilters] = useState({
               {/* Type */}
               <div className="mb-6">
                 <label className="block text-xs font-bold text-gray-400 uppercase mb-2 flex items-center gap-1">
-                  <Home size={12}/> Property Type
+                  <Home size={12}/> {t('property_type')}
                 </label>
 
                 <select
@@ -160,7 +160,7 @@ const [filters, setFilters] = useState({
                   value={filters.type}
                   onChange={(e) => handleFilterChange('type', e.target.value)}
                 >
-                  <option value="all">All Plot Types</option>
+                  <option value="all">{t('all_plot_types')}</option>
                   {PLOT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
@@ -168,7 +168,7 @@ const [filters, setFilters] = useState({
               {/* Price */}
               <div className="mb-6">
                 <div className="flex justify-between mb-2">
-                  <label className="text-xs font-bold text-gray-400 uppercase">Max Price</label>
+                  <label className="text-xs font-bold text-gray-400 uppercase">{t('max_price')}</label>
                   <span className="text-xs font-bold text-red-600">
                     ₹{(filters.priceRange[1] / 100000).toFixed(1)}L
                   </span>
@@ -199,7 +199,7 @@ const [filters, setFilters] = useState({
                 }}
                 className="w-full text-xs text-gray-400 font-bold hover:text-red-600 uppercase py-2"
               >
-                Clear All Filters
+                {t('clear_all_filters')}
               </button>
 
             </div>
@@ -211,7 +211,7 @@ const [filters, setFilters] = useState({
             {/* PROPERTY RESULTS */}
             {filteredProperties.length > 0 && (
               <>
-                <h2 className="text-xl font-bold mb-4">Properties</h2>
+                <h2 className="text-xl font-bold mb-4">{t('properties')}</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-10">
                   {filteredProperties.map(p => (
                     <PropertyCard key={p.id} property={p} />
@@ -223,7 +223,7 @@ const [filters, setFilters] = useState({
             {/* BLOG RESULTS */}
             {blogResults.length > 0 && (
               <>
-                <h2 className="text-xl font-bold mb-4">Articles</h2>
+                <h2 className="text-xl font-bold mb-4">{t('articles')}</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {blogResults.map((b: any) => (
                     <Link

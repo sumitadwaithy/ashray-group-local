@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { MessageCircle, X, Check, BellRing } from 'lucide-react';
+import { X, Check, BellRing } from 'lucide-react';
+import WhatsAppIcon from './WhatsAppIcon';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useData } from '../contexts/DataContext';
 import { Lead } from '../types';
@@ -11,7 +12,7 @@ const LeadCapture: React.FC = () => {
   const { t } = useLanguage();
   const { addLead } = useData();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
 
@@ -28,6 +29,20 @@ const LeadCapture: React.FC = () => {
     };
 
     addLead(newLead);
+
+    try {
+      await fetch(`${import.meta.env.VITE_API_URL}/newsletter/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          source: "elite_club"
+        })
+      });
+    } catch (err) {
+      console.error("Elite Club notification failed", err);
+    }
+
     setSubmitted(true);
     setTimeout(() => {
       setShowNewsletter(false);
@@ -51,13 +66,13 @@ const LeadCapture: React.FC = () => {
 
           {/* WhatsApp Button */}
           <a 
-            href="https://wa.me/1234567890" 
+            href="https://wa.me/918888854912" 
             target="_blank" 
             rel="noreferrer"
             className="pointer-events-auto bg-green-500 text-white p-4 rounded-full shadow-2xl hover:scale-110 transition-transform active:scale-95 flex items-center justify-center group relative border border-white/10"
             aria-label="Contact on WhatsApp"
           >
-            <MessageCircle className="w-7 h-7" />
+            <WhatsAppIcon size={36} className="w-9 h-9" />
             <span className="absolute right-full mr-4 bg-green-500 text-white text-[10px] font-black px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl border border-white/5">WHATSAPP</span>
           </a>
       </div>

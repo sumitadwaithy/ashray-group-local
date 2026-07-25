@@ -55,10 +55,11 @@ const AdminDashboard: React.FC<Props> = ({
     { name: 'Reserved', value: properties.filter(p => p.status === 'Reserved').length },
   ];
 
-  const COLORS = ['#10b981', '#ef4444', '#f59e0b', '#3b82f6'];
+  // Keep operational states recognizable while using the public site's red/yellow palette.
+  const COLORS = ['#16a34a', '#dc2626', '#ca8a04'];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex relative font-sans max-sm:overflow-x-hidden">
+    <div className="min-h-screen bg-gray-50 flex relative font-sans max-sm:overflow-x-hidden">
 
         <div className="flex-1 overflow-y-auto p-10 space-y-10 max-sm:min-w-0 max-sm:p-4 max-sm:space-y-6">
             <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 max-sm:space-y-6">
@@ -96,7 +97,7 @@ const AdminDashboard: React.FC<Props> = ({
                   change="+8.2%" 
                   isUp={true} 
                   icon={<Users size={24} />} 
-                  color="bg-blue-50 text-blue-600" 
+                  color="bg-red-50 text-red-600"
                 />
                 <DashboardStatCard 
                   title="Properties" 
@@ -104,7 +105,7 @@ const AdminDashboard: React.FC<Props> = ({
                   change="-2.4%" 
                   isUp={false} 
                   icon={<Home size={24} />} 
-                  color="bg-purple-50 text-purple-600" 
+                  color="bg-yellow-50 text-yellow-700"
                 />
                 <DashboardStatCard 
                   title="Active Agents" 
@@ -112,7 +113,7 @@ const AdminDashboard: React.FC<Props> = ({
                   change="+4.1%" 
                   isUp={true} 
                   icon={<Briefcase size={24} />} 
-                  color="bg-orange-50 text-orange-600" 
+                  color="bg-red-100 text-red-700"
                 />
               </div>
 
@@ -134,8 +135,8 @@ const AdminDashboard: React.FC<Props> = ({
                       <AreaChart data={leadTrendData}>
                         <defs>
                           <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1}/>
-                            <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                            <stop offset="5%" stopColor="#dc2626" stopOpacity={0.1}/>
+                            <stop offset="95%" stopColor="#dc2626" stopOpacity={0}/>
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
@@ -143,9 +144,9 @@ const AdminDashboard: React.FC<Props> = ({
                         <YAxis axisLine={false} tickLine={false} tick={{fill: '#94A3B8', fontSize: 12}} />
                         <Tooltip 
                           contentStyle={{borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}}
-                          itemStyle={{fontWeight: 'bold', color: '#ef4444'}}
+                          itemStyle={{fontWeight: 'bold', color: '#dc2626'}}
                         />
-                        <Area type="monotone" dataKey="leads" stroke="#ef4444" strokeWidth={4} fillOpacity={1} fill="url(#colorLeads)" />
+                        <Area type="monotone" dataKey="leads" stroke="#dc2626" strokeWidth={4} fillOpacity={1} fill="url(#colorLeads)" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -210,7 +211,7 @@ const AdminDashboard: React.FC<Props> = ({
                         </div>
                         <div className="text-right max-sm:shrink-0">
                           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{new Date(lead.date).toLocaleDateString()}</p>
-                          <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-bold">{lead.status}</span>
+                          <span className="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-[10px] font-bold">{lead.status}</span>
                         </div>
                       </div>
                     ))}

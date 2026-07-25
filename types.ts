@@ -537,6 +537,7 @@ export interface SettingsState {
     primaryLogoLight: string | null;
     primaryLogoDark: string | null;
     favicon: string | null;
+    footerDescription: string;
   };
   contact: {
     companyName: string;

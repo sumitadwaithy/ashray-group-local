@@ -1,5 +1,6 @@
 
-import { Facebook, Twitter, Linkedin, MessageCircle, Link2 } from "lucide-react";
+import { Facebook, Twitter, Linkedin, Link2 } from "lucide-react";
+import WhatsAppIcon from "./WhatsAppIcon";
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { BlogPost, PublishStatus } from '../types';
 import { useData } from '../contexts/DataContext';
@@ -274,7 +275,7 @@ const LoginModal: React.FC<{
   { name: 'Facebook', color: 'bg-[#1877F2]', Icon: Facebook },
   { name: 'Twitter', color: 'bg-[#1DA1F2]', Icon: Twitter },
   { name: 'LinkedIn', color: 'bg-[#0A66C2]', Icon: Linkedin },
-  { name: 'WhatsApp', color: 'bg-[#25D366]', Icon: MessageCircle },
+  { name: 'WhatsApp', color: 'bg-[#25D366]', Icon: WhatsAppIcon },
   { name: 'Link', color: 'bg-gray-500', Icon: Link2 },
 ];
 
@@ -491,9 +492,7 @@ const LoginModal: React.FC<{
           {/* CENTER: ARTICLE */}
 <div className="lg:w-2/4">
 
-  <div className="prose prose-lg max-w-none prose-headings:text-[#0B162C] prose-headings:font-black prose-p:text-gray-500 prose-li:text-gray-500">
-    <div dangerouslySetInnerHTML={{ __html: processed.html }} />
-  </div>
+  <div className="blog-content" dangerouslySetInnerHTML={{ __html: processed.html }} />
 
 </div>
 

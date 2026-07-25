@@ -4,11 +4,13 @@ import { BlogCard } from '../components/BlogCard';
 import { useData } from '../contexts/DataContext';
 import { PublishStatus } from '../types';
 import { BLOG_CATEGORIES } from '../blogCategories';
+import { useLanguage } from '../contexts/LanguageContext';
 
 
 export const Blog: React.FC = () => {
   const navigate = useNavigate();
   const { blogs } = useData();
+  const { t } = useLanguage();
 
   const blogPosts = (blogs ?? []).filter(
     b =>
@@ -56,14 +58,14 @@ export const Blog: React.FC = () => {
   ----------------------------------------*/
   const categories = useMemo(() => {
   return [
-    { id: 'all', name: 'All Posts', slug: 'all' },
+    { id: 'all', name: t('all_posts'), slug: 'all' },
     ...BLOG_CATEGORIES.map(name => ({
       id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name,
       slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     }))
   ];
-}, []);
+}, [t]);
 
   /* ---------------------------------------
      FILTER POSTS
@@ -101,16 +103,16 @@ export const Blog: React.FC = () => {
         <div className="max-w-7xl mx-auto">
           <div className="mb-4">
             <span className="bg-red-100 text-red-600 text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full">
-              Latest Updates
+              {t('latest_updates')}
             </span>
           </div>
 
           <h1 className="text-4xl md:text-6xl font-black text-[#0B162C] mb-6 tracking-tight leading-tight">
-            Ashray <span className="text-red-600 underline decoration-red-100 underline-offset-8">Insights</span>
+            Ashray <span className="text-red-600 underline decoration-red-100 underline-offset-8">{t('blog_title_suffix')}</span>
           </h1>
 
           <p className="text-gray-500 text-lg md:text-xl max-w-2xl leading-relaxed">
-            Stay updated with the latest trends in Nagpur real estate, property investment tips, and neighborhood guides curated by our experts.
+            {t('blog_intro')}
           </p>
         </div>
       </div>
@@ -124,12 +126,12 @@ export const Blog: React.FC = () => {
 
               <div className="mb-10">
                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
-                  Search Articles
+                  {t('search_articles')}
                 </label>
 
                 <input
                   type="text"
-                  placeholder="Search news..."
+                  placeholder={t('search_news')}
                   className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-100"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -138,7 +140,7 @@ export const Blog: React.FC = () => {
 
               <div>
                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
-                  Categories
+                  {t('categories')}
                 </label>
 
                 <div className="space-y-2">
@@ -165,7 +167,7 @@ export const Blog: React.FC = () => {
                 }}
                 className="mt-10 w-full text-xs font-bold text-gray-400 hover:text-red-600 uppercase tracking-widest py-4 border-t border-gray-50"
               >
-                Clear All Filters
+                {t('clear_all_filters')}
               </button>
 
             </div>
@@ -182,8 +184,8 @@ export const Blog: React.FC = () => {
             ) : (
               <div className="bg-white rounded-3xl p-20 text-center border-2 border-dashed border-gray-200">
                 <div className="text-6xl mb-6">🏜️</div>
-                <h3 className="text-2xl font-bold text-[#0B162C] mb-2">No articles found</h3>
-                <p className="text-gray-400">Try adjusting your filters or search keywords.</p>
+                <h3 className="text-2xl font-bold text-[#0B162C] mb-2">{t('no_articles')}</h3>
+                <p className="text-gray-400">{t('adjust_article_filters')}</p>
               </div>
             )}
           </div>

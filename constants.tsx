@@ -535,54 +535,6 @@ export const AGENTS: Agent[] = [
   }
 ];
 
-export const LEADS: Lead[] = [
-  {
-    id: 'l1',
-    name: 'Rahul Verma',
-    phone: '+91 99887 77665',
-    email: 'rahul.v@gmail.com',
-    interest: '2000 sqft Plot in Besa',
-    status: 'New Enquiry',
-    source: 'Website Form',
-    date: '2023-12-10',
-    notes: 'Looking for immediate purchase.'
-  },
-  {
-    id: 'l2',
-    name: 'Priya Sharma',
-    phone: '+91 99887 11223',
-    interest: 'Investment in Mihan',
-    status: 'Contacted',
-    assignedAgentId: 'a1', // Assigned to Sarah
-    source: 'Facebook Ad',
-    date: '2023-12-12',
-    nextFollowUp: new Date(Date.now() + 86400000).toISOString().split('T')[0], // Tomorrow
-    notes: 'Budget 35 Lacs. Needs loan.'
-  },
-  {
-    id: 'l3',
-    name: 'Amitabh Das',
-    phone: '+91 88776 66554',
-    interest: 'Farmhouse Land',
-    status: 'Site Visit Scheduled',
-    assignedAgentId: 'a2', // Assigned to Michael
-    source: 'Walk-in',
-    date: '2023-12-13',
-    nextFollowUp: new Date(Date.now()).toISOString().split('T')[0], // Today
-    notes: 'Wants river touch property. Visiting this Sunday.'
-  },
-  {
-    id: 'l4',
-    name: 'Sonia Mehta',
-    phone: '+91 77665 55443',
-    interest: 'Commercial Land Wardha Road',
-    status: 'New Enquiry',
-    source: 'Referral',
-    date: '2023-12-14',
-    notes: 'Need for showroom space.'
-  }
-];
-
 // Mock Payments
 // 1. Fully Paid Example
 const mockPayments1: ClientPayment[] = [
