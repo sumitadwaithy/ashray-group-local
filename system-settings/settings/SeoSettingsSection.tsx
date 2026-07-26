@@ -3,15 +3,14 @@ import {
   BarChart3,
   Search,
   Globe,
-  Key,
   ExternalLink
 } from "lucide-react";
 
 interface SeoSettingsSectionProps {
   data: {
     googleAnalyticsId: string;
+    googleAnalyticsPropertyId: string;
     googleSearchConsoleProperty: string;
-    googleApiCredentials: string;
   };
   onChange: (data: any) => void;
 }
@@ -81,27 +80,23 @@ const SeoSettingsSection: React.FC<SeoSettingsSectionProps> = ({ data, onChange 
           onChange={onChange}
         />
 
+        <ModernInput
+          icon={BarChart3}
+          label="Google Analytics Property ID"
+          value={data.googleAnalyticsPropertyId}
+          field="googleAnalyticsPropertyId"
+          placeholder="123456789"
+          onChange={onChange}
+        />
+
       </div>
 
-      {/* API Credentials */}
-      <div className="space-y-3">
-        <label className="text-[11px] font-black text-slate-400 uppercase tracking-[0.15em] ml-1 flex items-center gap-2">
-          <Key className="w-3.5 h-3.5" />
-          Google API Credentials (JSON)
-        </label>
-
-        <div className="relative group">
-          <textarea
-            value={data.googleApiCredentials}
-            onChange={(e) => onChange({ googleApiCredentials: e.target.value })}
-            rows={6}
-            className="w-full px-6 py-4 rounded-2xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-900 focus:ring-4 focus:ring-blue-50/50 focus:border-blue-500 outline-none transition-all resize-none"
-            placeholder='Paste your Google service account JSON key here...'
-          />
-        </div>
-        <p className="text-[10px] text-slate-400 font-semibold flex items-center gap-1.5">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-xs text-amber-900">
+        <p className="font-bold">Credentials are stored on the server only.</p>
+        <p className="mt-1.5 leading-relaxed text-amber-800">Configure the service-account JSON in the Hostinger server configuration. Never paste a private key into this website or browser.</p>
+        <p className="mt-2 flex items-center gap-1.5 font-semibold text-amber-700">
           <ExternalLink className="w-3 h-3" />
-          Create a service account in Google Cloud Console with Analytics &amp; Search Console API access
+          The service account needs Viewer access in GA4 and access in Search Console.
         </p>
       </div>
     </div>

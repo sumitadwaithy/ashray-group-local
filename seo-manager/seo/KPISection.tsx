@@ -1,6 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useEffect, useState } from "react";
 import { ResponsiveContainer, AreaChart, Area } from "recharts";
 import { useData } from "../../contexts/DataContext";
+import { fetchSeoReport, SeoReport } from "../../utils/gaDataApi";
 
 interface KPIItem {
   label: string;
@@ -13,20 +14,18 @@ interface KPIItem {
 
 const KPISection: React.FC = () => {
   const { properties, blogs, leads, seoSnapshots } = useData();
+  const [report, setReport] = useState<SeoReport | null>(null);
 
-  /**
-   * ===== REAL DATA ENGINE =====
-   */
+  useEffect(() => {
+    fetchSeoReport()
+      .then(setReport)
+      .catch(() => {});
+  }, []);
 
-  const totalSessions = useMemo(() => {
-    return seoSnapshots.reduce((s, snap) => s + (snap.sessions || 0), 0);
-  }, [seoSnapshots]);
-
+  const totalSessions = report?.ga.sessions ?? seoSnapshots.reduce((s, snap) => s + (snap.sessions || 0), 0);
   const totalLeads = leads?.length || 0;
 
-  const totalImpressions = useMemo(() => {
-    return seoSnapshots.reduce((s, snap) => s + (snap.impressions || 0), 0);
-  }, [seoSnapshots]);
+  const totalImpressions = report?.searchConsole.impressions ?? seoSnapshots.reduce((s, snap) => s + (snap.impressions || 0), 0);
 
   const avgSeoScore = useMemo(() => {
   if (seoSnapshots.length > 0) {

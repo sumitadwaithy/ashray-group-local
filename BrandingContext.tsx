@@ -29,8 +29,8 @@ export interface BrandingData {
 
 export interface SeoSettings {
   googleAnalyticsId: string;
+  googleAnalyticsPropertyId: string;
   googleSearchConsoleProperty: string;
-  googleApiCredentials: string;
 }
 
 /* =========================
@@ -76,8 +76,8 @@ interface BrandingContextType {
 
 const defaultSeo: SeoSettings = {
   googleAnalyticsId: '',
+  googleAnalyticsPropertyId: '',
   googleSearchConsoleProperty: '',
-  googleApiCredentials: '',
 };
 
 const BrandingContext = createContext<BrandingContextType>({
@@ -113,7 +113,13 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [seo, setSeo] = useState<SeoSettings>(() => {
     const stored = storage.get<any>("site_settings");
-    return stored?.seo || defaultSeo;
+    // Remove a credential saved by older frontend-only versions. A private key
+    // must never remain in browser storage.
+    const { googleApiCredentials: legacyCredentials, ...safeSeo } = stored?.seo || {};
+    if (legacyCredentials) {
+      storage.set("site_settings", { ...stored, seo: safeSeo });
+    }
+    return { ...defaultSeo, ...safeSeo };
   });
 
   /* =========================
@@ -169,9 +175,10 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const fullSettings = storage.get<any>("site_settings") || {};
 
+    const { googleApiCredentials: _legacyCredentials, ...safeSeo } = fullSettings.seo || {};
     storage.set("site_settings", {
       ...fullSettings,
-      seo: updated
+      seo: { ...safeSeo, ...updated }
     });
   };
 

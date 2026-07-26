@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Server-only Google credentials. Never deploy these within public_html or commit them.
+backend/config.php
+backend/*.service-account.json

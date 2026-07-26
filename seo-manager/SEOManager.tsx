@@ -17,14 +17,27 @@ import SearchConsoleSection from './seo/SearchConsoleSection';
 import KPISection from "./seo/KPISection";
 import ContentMatrixSection from "./seo/ContentMatrixSection";
 import AnalyticsSection from "./seo/AnalyticsSection";
+import { fetchSeoReport, SeoReport } from "../utils/gaDataApi";
 
 const SEOManager: React.FC = () => {
   const [inventoryTab, setInventoryTab] = useState<'All' | 'Property' | 'Blog'>('All');
   const { properties, blogs, leads, seoSnapshots, runSeoCrawl  } = useData();
   const [items, setItems] = useState<ContentItem[]>([]);
   const [isAutoFetching, setIsAutoFetching] = useState(false);
+  const [googleReport, setGoogleReport] = useState<SeoReport | null>(null);
+
+  useEffect(() => {
+    fetchSeoReport().then(setGoogleReport).catch(() => setGoogleReport(null));
+  }, []);
 
   const topKeywords = useMemo(() => {
+    if (googleReport?.searchConsole.queries.length) {
+      return googleReport.searchConsole.queries.map((query) => ({
+        kw: query.query,
+        clicks: Math.round(query.clicks).toLocaleString(),
+        rank: `#${query.position.toFixed(1)}`,
+      }));
+    }
     const kwMap = new Map<string, number>();
     seoSnapshots.forEach(snap => {
       snap.keywords?.forEach(k => {
@@ -41,7 +54,7 @@ const SEOManager: React.FC = () => {
         clicks: (count * 47).toLocaleString(),
         rank: count > 3 ? `#${Math.max(1, 15 - count * 2)}` : '#15+'
       }));
-  }, [seoSnapshots]);
+  }, [googleReport, seoSnapshots]);
 
   // High-performance device segmentation data
   const DEVICE_DATA = [

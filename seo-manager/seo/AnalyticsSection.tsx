@@ -1,6 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { useData } from "../../contexts/DataContext";
 import { useSeoPipeline } from "../hooks/useSeoPipeline";
+import { fetchSeoReport, SeoReport } from "../../utils/gaDataApi";
 
 interface Stat {
   label: string;
@@ -11,29 +12,29 @@ interface Stat {
 const AnalyticsSection: React.FC = () => {
   const { properties, blogs, leads, seoSnapshots } = useData();
   const { runFullSync, running } = useSeoPipeline();
+  const [report, setReport] = useState<SeoReport | null>(null);
+  const [gaError, setGaError] = useState<string | null>(null);
 
-  /**
-   * REAL SESSIONS
-   */
-  const sessions = useMemo(() => {
-    return seoSnapshots.reduce((s, snap) => s + (snap.sessions || 0), 0);
-  }, [seoSnapshots]);
+  useEffect(() => {
+    setGaError(null);
+    fetchSeoReport()
+      .then(setReport)
+      .catch(err => {
+        console.error("GA API error:", err);
+        setGaError(err.message);
+        setReport(null);
+      });
+  }, []);
 
+  const sessions = report?.ga.sessions ?? seoSnapshots.reduce((s, snap) => s + (snap.sessions || 0), 0);
   const totalLeads = leads.length;
 
-  const contentViews = useMemo(
-    () =>
-      seoSnapshots
-        .filter(s => s.pageType === "blog")
-        .reduce((sum, s) => sum + (s.sessions || 0), 0),
-    [seoSnapshots]
-  );
+  const contentViews = report?.ga.pageviews ?? seoSnapshots
+    .filter(s => s.pageType === "blog")
+    .reduce((sum, s) => sum + (s.sessions || 0), 0);
 
   const conversionRate = sessions ? ((totalLeads / sessions) * 100).toFixed(1) : "0";
 
-  /**
-   * Deterministic baseline (stable trend — NOT fake growth)
-   */
   const baselineSessions = Math.floor(sessions / (properties.length + blogs.length || 1));
   const sessionTrend = sessions - baselineSessions;
 
@@ -41,7 +42,7 @@ const AnalyticsSection: React.FC = () => {
     {
       label: "Total Sessions",
       value: sessions.toLocaleString(),
-      hint: `${sessionTrend >= 0 ? "↑" : "↓"} engagement signal`
+      hint: report ? "from Google Analytics" : gaError ? "Google API unavailable" : `${sessionTrend >= 0 ? "↑" : "↓"} engagement signal`
     },
     {
       label: "Lead Conversions",
@@ -56,7 +57,7 @@ const AnalyticsSection: React.FC = () => {
     {
       label: "Content Views",
       value: contentViews.toLocaleString(),
-      hint: "blog consumption"
+      hint: report ? "from Google Analytics" : "blog consumption"
     }
   ];
 

@@ -557,8 +557,8 @@ export interface SettingsState {
   };
   seo: {
     googleAnalyticsId: string;
+    googleAnalyticsPropertyId: string;
     googleSearchConsoleProperty: string;
-    googleApiCredentials: string;
   };
 }
 

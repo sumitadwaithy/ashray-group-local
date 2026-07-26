@@ -53,8 +53,8 @@ const INITIAL_STATE: SettingsState = {
   },
   seo: {
     googleAnalyticsId: '',
+    googleAnalyticsPropertyId: '',
     googleSearchConsoleProperty: '',
-    googleApiCredentials: '',
   },
 };
 

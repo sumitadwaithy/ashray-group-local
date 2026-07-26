@@ -1,5 +1,6 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useData } from "../../contexts/DataContext";
+import { fetchSeoReport, SeoReport } from "../../utils/gaDataApi";
 
 interface Metric {
   label: string;
@@ -11,6 +12,11 @@ interface Metric {
 
 const SearchConsoleSection: React.FC = () => {
   const { properties, blogs, leads, seoSnapshots } = useData();
+  const [report, setReport] = useState<SeoReport | null>(null);
+
+  useEffect(() => {
+    fetchSeoReport().then(setReport).catch(() => setReport(null));
+  }, []);
 
   /**
    * REAL METRIC DERIVATION
@@ -30,7 +36,7 @@ const SearchConsoleSection: React.FC = () => {
       ? (indexedContent / totalContent) * 100
       : 0;
 
-    const traffic = seoSnapshots.reduce(
+    const traffic = report?.searchConsole.impressions ?? seoSnapshots.reduce(
      (s, snap) => s + (snap.sessions || 0),
       0
     );
@@ -45,9 +51,9 @@ const SearchConsoleSection: React.FC = () => {
             ].reduce((a, b) => a + b, 0) / totalContent
           );
 
-    const avgPosition = Math.max(1, Math.round(100 - avgSeo));
+    const avgPosition = report?.searchConsole.position ?? Math.max(1, Math.round(100 - avgSeo));
 
-    const ctr = traffic === 0 ? 0 : (leads.length / traffic) * 100;
+    const ctr = report?.searchConsole.ctr ?? (traffic === 0 ? 0 : (leads.length / traffic) * 100);
 
     return [
       {
@@ -66,20 +72,20 @@ const SearchConsoleSection: React.FC = () => {
       },
       {
         label: "Avg. Position",
-        value: avgPosition.toString(),
+        value: avgPosition.toFixed(1),
         status: avgPosition < 20 ? "Strong" : "Climbing",
         trend: `SEO Avg ${avgSeo}`,
         icon: "M7 11l5-5m0 0l5 5m-5-5v12"
       },
       {
         label: "CTR (Overall)",
-        value: `${ctr.toFixed(2)}%`,
+        value: `${(ctr * (report ? 100 : 1)).toFixed(2)}%`,
         status: leads.length > 0 ? "Active" : "No Conversions",
         trend: `${leads.length} leads`,
         icon: "M15 12a3 3 0 11-6 0 3 3 0 016 0z"
       }
     ];
-  }, [properties, blogs, leads, seoSnapshots]);
+  }, [properties, blogs, leads, seoSnapshots, report]);
 
   return (
     <section className="glass-panel p-6 rounded-2xl border border-slate-100 bg-white shadow-sm">
