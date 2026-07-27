@@ -6,8 +6,13 @@
   "scripts": {
     "dev": "vite",
     "generate:sitemap": "node scripts/generate-sitemap.js",
-    "build": "npm run generate:sitemap && vite build",
-    "preview": "vite preview"
+    "build": "npm run generate:sitemap && vite build && npm run prepare:hostinger",
+    "prepare:hostinger": "node scripts/prepare-hostinger-deploy.js",
+    "build:hostinger": "npm run build",
+    "preview": "vite preview",
+    "validator:install": "cd server/seo-validator && npm install && npx playwright install chromium",
+    "validator:start": "node server/seo-validator/index.mjs",
+    "validator:dev": "node --watch server/seo-validator/index.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.40.0",

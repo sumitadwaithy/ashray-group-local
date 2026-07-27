@@ -24,7 +24,7 @@ const Navbar: React.FC = () => {
   
   const handleSearchSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && searchQuery.trim()) {
-      navigate(`/search?location=${encodeURIComponent(searchQuery)}`);
+      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
       setSearchQuery('');
       setIsOpen(false);
     }
@@ -255,7 +255,7 @@ const Navbar: React.FC = () => {
               {/* Desktop Nav Links */}
               <div className="hidden lg:flex items-center space-x-8">
                 <NavLink to="/" active={isActive('/')}>{t('nav_home')}</NavLink>
-                <NavLink to="/search" active={isActive('/search')}>{t('nav_properties')}</NavLink>
+                <NavLink to="/properties" active={isActive('/properties')}>{t('nav_properties')}</NavLink>
                 <NavLink to="/blog" active={isActive('/blog')}>{t('nav_blog')}</NavLink>
                 <NavLink to="/contact" active={isActive('/contact')}>{t('nav_contact')}</NavLink>
                 <NavLink to="/client-login" active={isActive('/client-login')}>{t('nav_client_login')}</NavLink>
@@ -301,7 +301,7 @@ const Navbar: React.FC = () => {
             <div className="lg:hidden bg-white border-t border-gray-100 shadow-xl animate-fade-in">
               <div className="px-4 py-6 space-y-4">
                 <MobileNavLink to="/" onClick={() => setIsOpen(false)}>{t('nav_home')}</MobileNavLink>
-                <MobileNavLink to="/search" onClick={() => setIsOpen(false)}>{t('nav_properties')}</MobileNavLink>
+                <MobileNavLink to="/properties" onClick={() => setIsOpen(false)}>{t('nav_properties')}</MobileNavLink>
                 <MobileNavLink to="/blog" onClick={() => setIsOpen(false)}>{t('nav_blog')}</MobileNavLink>
                 <MobileNavLink to="/contact" onClick={() => setIsOpen(false)}>{t('nav_contact')}</MobileNavLink>
                 <MobileNavLink to="/client-login" onClick={() => setIsOpen(false)}>{t('nav_client_login')}</MobileNavLink>

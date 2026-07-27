@@ -1,7 +1,6 @@
-import React, { useMemo, useEffect, useState } from "react";
-import { ResponsiveContainer, AreaChart, Area } from "recharts";
+import React, { useEffect, useState } from "react";
 import { useData } from "../../contexts/DataContext";
-import { fetchSeoReport, SeoReport } from "../../utils/gaDataApi";
+import { fetchSeoReport, SeoReport } from "../../api/seoApi";
 
 interface KPIItem {
   label: string;
@@ -9,17 +8,18 @@ interface KPIItem {
   sub: string;
   status?: string;
   progress?: number;
-  chart?: boolean;
+  showChart?: boolean;
 }
 
 const KPISection: React.FC = () => {
-  const { properties, blogs, leads, seoSnapshots } = useData();
+  const { leads, seoSnapshots } = useData();
   const [report, setReport] = useState<SeoReport | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchSeoReport()
-      .then(setReport)
-      .catch(() => {});
+      .then(r => { setReport(r); setLoading(false); })
+      .catch(() => { setReport(null); setLoading(false); });
   }, []);
 
   const totalSessions = report?.ga.sessions ?? seoSnapshots.reduce((s, snap) => s + (snap.sessions || 0), 0);
@@ -27,48 +27,20 @@ const KPISection: React.FC = () => {
 
   const totalImpressions = report?.searchConsole.impressions ?? seoSnapshots.reduce((s, snap) => s + (snap.impressions || 0), 0);
 
-  const avgSeoScore = useMemo(() => {
-  if (seoSnapshots.length > 0) {
-    const scores = seoSnapshots.map(s => s.seoScore || 0);
-    return Math.round(scores.reduce((a, b) => a + b, 0) / (scores.length || 1));
-  }
-
-  const fallback = [
-    ...properties.map(p => p.seoScore || 0),
-    ...blogs.map(b => b.seoScore || 0)
-  ];
-
-  if (!fallback.length) return 0;
-
-  return Math.round(fallback.reduce((a, b) => a + b, 0) / fallback.length);
-}, [seoSnapshots, properties, blogs]);
-
-  const avgRanking = avgSeoScore === 0
-    ? 0
-    : Math.max(1, Math.round(100 - avgSeoScore));
-
-  /**
-   * Chart data (derived from real sessions)
-   */
-  const analyticsData = useMemo(() => {
-    const base = totalSessions || 1;
-
-    return Array.from({ length: 12 }).map((_, i) => ({
-      name: `Day ${i + 1}`,
-      sessions: Math.round(base * (0.75 + (i / 20)))
-    }));
-  }, [totalSessions]);
-
   const kpis: KPIItem[] = [
     {
-      label: "Organic Rank",
-      value: `#${avgRanking}`,
-      sub: `Score ${avgSeoScore}`,
-      chart: true
+      label: "Avg. Position",
+      value: loading
+        ? "--"
+        : report?.searchConsole.position != null
+          ? `#${report.searchConsole.position.toFixed(1)}`
+          : "No ranking data",
+      sub: report?.searchConsole.position != null ? "from Google Search Console" : "",
+      showChart: true
     },
     {
       label: "GA4 Monthly Sessions",
-      value: totalSessions.toLocaleString(),
+      value: loading ? "--" : totalSessions.toLocaleString(),
       sub: "From All Assets",
       status: "Live"
     },
@@ -83,7 +55,7 @@ const KPISection: React.FC = () => {
         },
     {
       label: "Total Visibility",
-      value: totalImpressions.toLocaleString(),
+      value: loading ? "--" : totalImpressions.toLocaleString(),
       sub: "Estimated Impressions (30d)"
     }
   ];
@@ -103,22 +75,11 @@ const KPISection: React.FC = () => {
             {stat.value}
           </h3>
 
-          {stat.chart && (
-            <div className="h-10 mt-1">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={analyticsData.slice(-6)}>
-                  <Area
-                    type="monotone"
-                    dataKey="sessions"
-                    stroke="#6366f1"
-                    fill="#6366f1"
-                    fillOpacity={0.1}
-                    strokeWidth={4}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+          {stat.showChart && (
+            <div className="h-12 mt-1 rounded-lg bg-slate-50 border border-dashed border-slate-200 flex items-center justify-center">
+              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                No historical data yet
+              </span>
             </div>
           )}
 
@@ -131,7 +92,7 @@ const KPISection: React.FC = () => {
             </div>
           )}
 
-          {stat.sub && stat.progress === undefined && (
+          {stat.sub && stat.progress === undefined && !stat.showChart && (
             <p
               className={`text-[11px] font-bold mt-4 uppercase tracking-tighter flex items-center gap-2 ${
                 stat.status ? "text-emerald-500" : "text-slate-400"

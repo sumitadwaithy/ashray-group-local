@@ -39,10 +39,17 @@ export const BLOG_POSTS: BlogPost[] = [
     seo: {
       metaTitle: 'Top 5 Investment Corridors in Nagpur 2025',
       metaDescription: 'Discover the best areas to invest...',
-      keywords: ['Nagpur Investment', 'MIHAN'],
+      canonicalUrl: '/blog/top-5-investment-corridors-nagpur-2025',
+      robots: 'index, follow',
+      focusKeywords: ['Nagpur Investment', 'MIHAN'],
       ogTitle: 'Top 5 Investment Corridors',
       ogDescription: 'Best investment zones',
-      canonical: '/blog/top-5-investment-corridors-nagpur-2025'
+      ogImage: '/images/default-og.jpg',
+      twitterCard: 'summary_large_image',
+      twitterTitle: 'Top 5 Investment Corridors',
+      twitterDescription: 'Best investment zones',
+      twitterImage: '/images/default-og.jpg',
+      structuredData: ''
     }
   }
 ];

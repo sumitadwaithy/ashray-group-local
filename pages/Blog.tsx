@@ -5,6 +5,8 @@ import { useData } from '../contexts/DataContext';
 import { PublishStatus } from '../types';
 import { BLOG_CATEGORIES } from '../blogCategories';
 import { useLanguage } from '../contexts/LanguageContext';
+import SEO from '../components/SEO';
+import { generateGlobalSeo } from '../utils/metadataGenerator';
 
 
 export const Blog: React.FC = () => {
@@ -97,8 +99,12 @@ export const Blog: React.FC = () => {
     });
 }, [blogPosts, activeCategory, searchQuery]);
 
+  const seoMetadata = generateGlobalSeo('blog');
+
   return (
-    <main className="min-h-screen pb-24 animate-in fade-in duration-500">
+    <>
+      <SEO metadata={seoMetadata} />
+      <main className="min-h-screen pb-24 animate-in fade-in duration-500">
       <div className="bg-[#fdf2f2] pt-12 pb-20 px-4 md:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="mb-4">
@@ -193,6 +199,7 @@ export const Blog: React.FC = () => {
         </div>
       </div>
     </main>
+    </>
   );
 };
 

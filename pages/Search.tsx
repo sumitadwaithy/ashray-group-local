@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
 import { Filter, MapPin, Home } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -10,82 +10,29 @@ const Search: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useLanguage();
 
-  const { properties, searchIndex } = useData();
-
-  const query = (searchParams.get("q") || "").toLowerCase();
+  const { properties } = useData();
 
   const queryParam =
-  searchParams.get("q") ||
   searchParams.get("location") ||
   "";
 
 const [filters, setFilters] = useState({
   priceRange: [0, 200000000],
   type: searchParams.get('type') || 'all',
-  locality: 'all',
-  query: queryParam.toLowerCase()
+  locality: searchParams.get('location') || 'all',
 });
 
   const [sortBy, setSortBy] = useState('newest');
 
-  /*
-  ================= GLOBAL MATCH =================
-  */
-  const matched = useMemo(() => {
-    if (!query) return null;
-
-    return searchIndex.filter(item => {
-      const hay =
-        item.title +
-        " " +
-        (item.subtitle || "") +
-        " " +
-        item.keywords.join(" ");
-
-      return hay.toLowerCase().includes(query);
-    });
-
-  }, [query, searchIndex]);
-
-  /*
-  ================= GROUP RESULTS =================
-  */
-  const matchedPropertyIds = matched
-    ?.filter(i => i.type === "property")
-    .map(i => i.id) || null;
-
-  const blogResults = matched
-    ?.filter(i => i.type === "blog")
-    .map(i => i.raw) || [];
-
-  /*
-  ================= PROPERTY FILTER =================
-  */
   const filteredProperties = useMemo(() => {
     return properties
       .filter(p => {
-
-        if (matchedPropertyIds && !matchedPropertyIds.includes(p.id)) {
-          return false;
-        }
-
         const pType = p.type || 'all';
         const pLocality = p.locality || 'all';
         const pPrice = p.price || 0;
 
-        // TEXT SEARCH (critical)
-        if (filters.query) {
-         const text =
-            `${p.title} ${p.locality} ${p.type} ${p.approval}`
-             .toLowerCase();
-
-         if (!text.includes(filters.query)) return false;
-        }
-
-        // Type filter
         if (filters.type !== 'all' && pType !== filters.type) return false;
 
-        // Locality dropdown filter (sidebar only)
         if (filters.locality !== 'all' &&
            !pLocality.toLowerCase().includes(filters.locality.toLowerCase())
         ) return false;
@@ -100,7 +47,7 @@ const [filters, setFilters] = useState({
         return new Date(b.dateAdded || Date.now()).getTime() - new Date(a.dateAdded || Date.now()).getTime();
       });
 
-  }, [properties, filters, sortBy, matchedPropertyIds]);
+  }, [properties, filters, sortBy]);
 
   const handleFilterChange = (key: string, value: any) => {
     const newFilters = { ...filters, [key]: value };
@@ -114,9 +61,7 @@ const [filters, setFilters] = useState({
     setSearchParams(newParams);
   };
 
-  const hasAnyResults =
-    filteredProperties.length > 0 ||
-    blogResults.length > 0;
+  const hasResults = filteredProperties.length > 0;
 
   return (
     <div className="min-h-screen bg-gray-50 pt-8 pb-16">
@@ -193,7 +138,6 @@ const [filters, setFilters] = useState({
                   priceRange: [0, 200000000],
                   type: 'all',
                   locality: 'all',
-                  query: ''
                 });
                   setSearchParams({});
                 }}
@@ -208,11 +152,21 @@ const [filters, setFilters] = useState({
           {/* RESULTS */}
           <div className="flex-1">
 
-            {/* PROPERTY RESULTS */}
-            {filteredProperties.length > 0 && (
+            {hasResults && (
               <>
-                <h2 className="text-xl font-bold mb-4">{t('properties')}</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-10">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold">{t('properties')}</h2>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="text-sm border-gray-200 rounded-lg p-2 bg-white"
+                  >
+                    <option value="newest">{t('newest_first')}</option>
+                    <option value="price-asc">{t('price_low_to_high')}</option>
+                    <option value="price-desc">{t('price_high_to_low')}</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {filteredProperties.map(p => (
                     <PropertyCard key={p.id} property={p} />
                   ))}
@@ -220,26 +174,7 @@ const [filters, setFilters] = useState({
               </>
             )}
 
-            {/* BLOG RESULTS */}
-            {blogResults.length > 0 && (
-              <>
-                <h2 className="text-xl font-bold mb-4">{t('articles')}</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {blogResults.map((b: any) => (
-                    <Link
-                      key={b.id}
-                      to={`/blog/${b.slug}`}
-                      className="bg-white border rounded-xl p-5 hover:shadow-md transition"
-                    >
-                      <h3 className="font-bold text-lg mb-2">{b.title}</h3>
-                      <p className="text-sm text-gray-500 line-clamp-2">{b.excerpt}</p>
-                    </Link>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {!hasAnyResults && (
+            {!hasResults && (
               <div className="text-center py-20 bg-white rounded-2xl border border-dashed">
                 <h3 className="text-xl font-bold mb-2">{t('no_results')}</h3>
                 <p className="text-gray-500 text-sm">{t('adjust_filters')}</p>

@@ -23,11 +23,7 @@ let engineState: SEOEngineState = {
    ACCESSORS
 ========================================================= */
 
-export function getSeoState(): SEOEngineState {
-  return engineState;
-}
-
-export function setSeoState(state: SEOEngineState) {
+function setSeoState(state: SEOEngineState) {
   engineState = state;
 }
 
@@ -59,12 +55,13 @@ export async function runSeoPipeline(
   pushLog(`SEO pipeline started — ${properties.length} properties, ${blogs.length} blogs`, 'info');
 
   /* 1 — Crawl + audit */
-  const pages = await runFullSeoCrawl(properties, blogs);
+  const { snapshots, inventory } = await runFullSeoCrawl(properties, blogs);
 
   /* 2 — Build engine state */
   const nextState: SEOEngineState = {
-    pages,
+    pages: snapshots,
     keywords: [],
+    inventory,
     lastSync: new Date().toISOString()
   };
 

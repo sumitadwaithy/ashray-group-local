@@ -17,17 +17,41 @@ const BASE =
   "http://localhost:3000";
 
 /*
-  STATIC ROUTES
+  CRAWL POLICY — only public sitemap-eligible pages
+  Internal routes (/admin, /api, /cms, etc.) are excluded.
+*/
+const EXCLUDED_PREFIXES = [
+  "/admin", "/api", "/cms", "/editor", "/settings",
+  "/dashboard", "/seo-manager", "/debug", "/dev",
+  "/preview", "/private", "/internal", "/_",
+];
+
+function isPublicRoute(loc) {
+  return !EXCLUDED_PREFIXES.some(prefix =>
+    loc === prefix || loc.startsWith(prefix + "/")
+  );
+}
+
+/*
+  STATIC ROUTES — only public pages
 */
 const staticPages = [
   { loc: "/", changefreq: "daily", priority: "1.0" },
-  { loc: "/search", changefreq: "daily", priority: "0.8" },
-  { loc: "/contact", changefreq: "monthly", priority: "0.6" }
-];
+  { loc: "/properties", changefreq: "daily", priority: "0.8" },
+  { loc: "/search", changefreq: "daily", priority: "0.7" },
+  { loc: "/agents", changefreq: "weekly", priority: "0.6" },
+  { loc: "/contact", changefreq: "monthly", priority: "0.6" },
+  { loc: "/faq", changefreq: "monthly", priority: "0.5" },
+  { loc: "/about", changefreq: "monthly", priority: "0.5" },
+  { loc: "/privacy", changefreq: "monthly", priority: "0.3" },
+  { loc: "/terms", changefreq: "monthly", priority: "0.3" },
+  { loc: "/refund", changefreq: "monthly", priority: "0.3" },
+  { loc: "/cookies", changefreq: "monthly", priority: "0.3" },
+  { loc: "/disclaimer", changefreq: "monthly", priority: "0.3" },
+].filter(p => isPublicRoute(p.loc));
 
 /*
   CMS JSON SNAPSHOT
-  (Production-grade architecture)
 */
 const readJSON = (p) => {
   try {
@@ -43,7 +67,7 @@ const properties = readJSON("public/cms/properties.json");
 const blogs = readJSON("public/cms/blogs.json");
 
 /*
-  DYNAMIC URLS
+  DYNAMIC URLS — property detail and blog pages are always public
 */
 const propertyUrls = properties.map(p => ({
   loc: `/property/${p?.seo?.slug || p?.slug || p?.id}`,
@@ -84,3 +108,4 @@ fs.writeFileSync(filePath, xml);
 
 console.log("✅ Sitemap generated → public/sitemap.xml");
 console.log("BASE:", BASE);
+console.log(`URLs: ${allUrls.length} (${staticPages.length} static, ${propertyUrls.length} properties, ${blogUrls.length} blogs)`);

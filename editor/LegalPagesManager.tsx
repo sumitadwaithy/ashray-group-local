@@ -44,30 +44,10 @@ const LegalPagesManager: React.FC<LegalPagesManagerProps> = ({
   // ⭐ FIX — open legal pages by pageType (not id)
 
 const handleEdit = (id: string) => {
-  const page = pages.find(p => p.id === id);
-  if (!page) return;
-
-  const pageType = (page as any).pageType;
-
-  if (pageType) {
-    onEdit(`legal_${pageType}`);
-    return;
-  }
-
   onEdit(id);
 };
 
 const handleQuickEdit = (id: string) => {
-  const page = pages.find(p => p.id === id);
-  if (!page) return;
-
-  const pageType = (page as any).pageType;
-
-  if (pageType) {
-    onQuickEdit(`legal_${pageType}`);
-    return;
-  }
-
   onQuickEdit(id);
 };
 

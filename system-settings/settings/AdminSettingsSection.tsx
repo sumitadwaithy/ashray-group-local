@@ -16,6 +16,7 @@ import {
 ============================= */
 
 const ADMIN_PROFILE_KEY = "ashray_admin_profile";
+const ADMIN_USERNAME_KEY = "ashray_admin_username";
 const ADMIN_PASSWORD_KEY = "ashray_admin_password";
 
 /* =============================
@@ -65,6 +66,8 @@ const AdminSettingsSection: React.FC = () => {
 
   const [profile, setProfile] = useState<AdminProfile>(loadProfile);
 
+  const [currentUsername, setCurrentUsername] = useState("");
+  const [newUsername, setNewUsername] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -99,7 +102,13 @@ const AdminSettingsSection: React.FC = () => {
 
   const handleChangePassword = () => {
 
-    const storedPassword = localStorage.getItem(ADMIN_PASSWORD_KEY) || "password";
+    const storedUsername = localStorage.getItem(ADMIN_USERNAME_KEY) || "admin";
+    const storedPassword = localStorage.getItem(ADMIN_PASSWORD_KEY) || "ashray123";
+
+    if (currentUsername !== storedUsername) {
+      setMessage("Current username is incorrect.");
+      return;
+    }
 
     if (currentPassword !== storedPassword) {
       setMessage("Current password is incorrect.");
@@ -116,10 +125,16 @@ const AdminSettingsSection: React.FC = () => {
       return;
     }
 
+    if (newUsername) {
+      localStorage.setItem(ADMIN_USERNAME_KEY, newUsername);
+    }
+
     localStorage.setItem(ADMIN_PASSWORD_KEY, newPassword);
 
-    setMessage("Password updated successfully.");
+    setMessage("Credentials updated successfully.");
 
+    setCurrentUsername("");
+    setNewUsername("");
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
@@ -237,34 +252,52 @@ const AdminSettingsSection: React.FC = () => {
         </h3>
 
         <input
-          type="password"
-          placeholder="Current Password"
-          value={currentPassword}
-          onChange={(e) => setCurrentPassword(e.target.value)}
+          type="text"
+          placeholder="Current Username"
+          value={currentUsername}
+          onChange={(e) => setCurrentUsername(e.target.value)}
           className="w-full px-4 py-3 rounded-xl border border-slate-200"
         />
 
         <input
-          type="password"
-          placeholder="New Password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
+          type="text"
+          placeholder="New Username"
+          value={newUsername}
+          onChange={(e) => setNewUsername(e.target.value)}
           className="w-full px-4 py-3 rounded-xl border border-slate-200"
         />
 
-        <input
-          type="password"
-          placeholder="Confirm New Password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          className="w-full px-4 py-3 rounded-xl border border-slate-200"
-        />
+        <div className="border-t border-slate-100 pt-4 space-y-4">
+          <input
+            type="password"
+            placeholder="Current Password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className="w-full px-4 py-3 rounded-xl border border-slate-200"
+          />
+
+          <input
+            type="password"
+            placeholder="New Password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="w-full px-4 py-3 rounded-xl border border-slate-200"
+          />
+
+          <input
+            type="password"
+            placeholder="Confirm New Password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="w-full px-4 py-3 rounded-xl border border-slate-200"
+          />
+        </div>
 
         <button
           onClick={handleChangePassword}
           className="w-full py-3 rounded-xl bg-slate-900 text-white font-bold hover:bg-black"
         >
-          Update Password
+          Update Credentials
         </button>
       </div>
 

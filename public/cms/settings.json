@@ -1,0 +1,25 @@
+{
+  "branding": {
+    "siteTitle": "Ashray Group",
+    "footerDescription": "",
+    "primaryLogoLight": "/logo.png",
+    "primaryLogoDark": "/logo.png",
+    "favicon": "/logo.png"
+  },
+  "contact": {
+    "companyName": "",
+    "address": "",
+    "phone": "",
+    "whatsapp": "",
+    "email": "",
+    "facebook": "",
+    "instagram": "",
+    "linkedin": "",
+    "twitter": ""
+  },
+  "seo": {
+    "googleAnalyticsId": "",
+    "googleAnalyticsPropertyId": "",
+    "googleSearchConsoleProperty": ""
+  }
+}

@@ -3,12 +3,14 @@ import { Property, Agent, AgentApplication, Client, Lead, ClientInvestment, Refe
 import { PROPERTIES, AGENTS, CLIENTS } from '../constants';
 import { generateMetadata } from '../utils/metadataGenerator';
 import { notifyNewLead } from "../leadNotifier";
-import { BlogPost, PublishStatus, LegalPageType, SEOPageSnapshot } from '../types';
+import { BlogPost, PublishStatus, LegalPageType, SEOPageSnapshot, SiteInventory, SeoMetadata } from '../types';
 import { runSeoAudit } from "../utils/seoAudit";
 import { calculateAdvancedScore } from "../utils/scoreEngine";
 import { metadataToSnapshot } from "../utils/metadataGenerator";
 import { runFullSeoCrawl } from "../seo-manager/engine/seoRunner";
+import { runMigration, getLegacyPages } from "../utils/seoMigration";
 import { getBackendUrl } from '../utils/backendUrl';
+import { fetchWebsiteBlogs, saveWebsiteBlogs } from '../services/websiteCms';
 
 // --- Backend Discovery ---
 // Priority: 1) settings.backendUrl (from website admin), 2) local machine discovery
@@ -115,6 +117,18 @@ export function invalidateBackendUrl() {
   localStorage.removeItem('backend_discovery');
 }
 
+function hasMeaningfulWebsiteContent(blogs: BlogPost[]): boolean {
+  return blogs.some((blog) =>
+    Boolean(
+      !blog.pageType ||
+      blog.content?.trim() ||
+      blog.excerpt?.trim() ||
+      blog.featuredImage ||
+      blog.image
+    )
+  );
+}
+
 async function savePropertyToAPI(property: any): Promise<any> {
   try {
     const backendUrl = await resolveBackendUrl();
@@ -190,6 +204,7 @@ interface DataContextType {
   addDoc: (doc: any) => void;
   pullFromCloud: () => Promise<string[]>;
   seoSnapshots: SEOPageSnapshot[];
+  siteInventory: SiteInventory | null;
   runSeoCrawl: () => Promise<void>;
   searchIndex: SearchItem[];
 }
@@ -240,7 +255,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return saved ? JSON.parse(saved) : [];
   });
 
-  const [blogs, setBlogs] = useState<BlogPost[]>(() => {
+const [blogs, setBlogs] = useState<BlogPost[]>(() => {
   const saved = localStorage.getItem("blogs");
   if (!saved) return [];
 
@@ -270,25 +285,75 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 useEffect(() => {
   let mounted = true;
 
-  const run = async () => {
-    try {
-      const snapshots = await runFullSeoCrawl(properties, blogs);
-      if (mounted) setSeoSnapshots(snapshots);
-    } catch (e) {
-      console.error("SEO crawl failed", e);
-    }
-  };
+  fetchWebsiteBlogs().then((remoteBlogs) => {
+    if (!mounted || !remoteBlogs) return;
 
-  run();
+    try {
+      const saved = localStorage.getItem("blogs");
+      const localBlogs = saved ? JSON.parse(saved) as BlogPost[] : [];
+      if (hasMeaningfulWebsiteContent(localBlogs)) {
+        localStorage.setItem("blogs_backup_before_cms_sync", JSON.stringify(localBlogs));
+      }
+
+      if (!hasMeaningfulWebsiteContent(remoteBlogs) && hasMeaningfulWebsiteContent(localBlogs)) {
+        console.warn("Website CMS returned empty blog/legal data while this browser still has local content. Keeping local data for recovery.");
+        return;
+      }
+    } catch {}
+
+    setBlogs(remoteBlogs);
+  });
 
   return () => {
     mounted = false;
   };
-}, [properties, blogs]);
+}, []);
 
-/* ================= SEO SNAPSHOTS (ENGINE CORE) ================= */
+/* ================= SEO SNAPSHOTS & INVENTORY (ENGINE CORE) ================= */
 
 const [seoSnapshots, setSeoSnapshots] = useState<SEOPageSnapshot[]>([]);
+const [siteInventory, setSiteInventory] = useState<SiteInventory | null>(null);
+
+  /* ---------- Auto-migration: fills missing SEO fields on startup ---------- */
+  useEffect(() => {
+    const legacy = getLegacyPages(blogs, properties);
+    if (legacy.blogs.length === 0 && legacy.properties.length === 0) return;
+
+    const run = async () => {
+      const result = await runMigration(
+        blogs,
+        properties,
+        (id, data) => setBlogs(prev => prev.map(b => b.id === id ? { ...b, ...data } : b)),
+        (id, data) => setProperties(prev => prev.map(p => p.id === id ? { ...p, ...data } : p))
+      );
+      if (result.blogsUpdated > 0 || result.propertiesUpdated > 0) {
+        console.log(`[SEO Migration] Updated ${result.blogsUpdated} blogs, ${result.propertiesUpdated} properties`);
+      }
+    };
+    run();
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const run = async () => {
+      try {
+        const result = await runFullSeoCrawl(properties, blogs);
+        if (mounted) {
+          setSeoSnapshots(result.snapshots);
+          setSiteInventory(result.inventory);
+        }
+      } catch (e) {
+        console.error("SEO crawl failed", e);
+      }
+    };
+
+    run();
+
+    return () => {
+      mounted = false;
+    };
+  }, [properties, blogs]);
 
 // ---------- LEGAL PAGE BOOTSTRAP (SAFE) ----------
 
@@ -348,8 +413,8 @@ useEffect(() => {
           id: `legal_${type}`,
           title: LEGAL_TITLES[type],
           slug: type,
-          content: "",
-          excerpt: "",
+          content: `<p>Default content for ${LEGAL_TITLES[type]}. Click edit to customize this legal page.</p>`,
+          excerpt: `Official ${LEGAL_TITLES[type]} of Ashray Group.`,
           author: "Admin",
           image: "",
           featuredImage: "",
@@ -357,9 +422,19 @@ useEffect(() => {
           categories: [],
           seo: {
             metaTitle: LEGAL_TITLES[type],
-            metaDescription: "",
-            keywords: []
-          },
+            metaDescription: `${LEGAL_TITLES[type]} - Ashray Group`,
+            canonicalUrl: `/${type}`,
+            robots: "index,follow",
+            focusKeywords: [LEGAL_TITLES[type].toLowerCase(), "ashray group", "legal"],
+            ogTitle: LEGAL_TITLES[type],
+            ogDescription: `${LEGAL_TITLES[type]} - Ashray Group`,
+            ogImage: "",
+            twitterCard: "summary_large_image",
+            twitterTitle: LEGAL_TITLES[type],
+            twitterDescription: `${LEGAL_TITLES[type]} - Ashray Group`,
+            twitterImage: "",
+            structuredData: "",
+          } as SeoMetadata,
           pageType: type,
           visibility: {
             showOnBlogPage: false,
@@ -416,7 +491,7 @@ const searchIndex = useMemo<SearchItem[]>(() => {
       keywords: [
         b.title,
         ...(b.categories || []),
-        ...(b.seo?.keywords || [])
+        ...(b.seo?.focusKeywords || [])
       ].filter((v): v is string => Boolean(v)),
       url: `/blog/${b.slug}`,
       raw: b
@@ -427,7 +502,7 @@ const searchIndex = useMemo<SearchItem[]>(() => {
     type: "legal",
     title: p.title,
     keywords: [p.title, p.pageType || ""].filter((v): v is string => Boolean(v)),
-    url: `/legal/${p.pageType}`,
+    url: `/${p.pageType}`,
     raw: p
   }));
 
@@ -801,7 +876,7 @@ const getLegalPage = useCallback((type: LegalPageType) => {
       title: seo.metaTitle,
       description: seo.metaDescription,
       content: property.description,
-      keywords: seo.keywords
+      keywords: seo.focusKeywords
     });
 
 const advanced = calculateAdvancedScore(audit);
@@ -879,80 +954,85 @@ savePropertyToAPI(optimizedProperty)
     title: optimizedBlog.seo?.metaTitle || optimizedBlog.title,
     description: optimizedBlog.seo?.metaDescription || "",
     content: optimizedBlog.content || "",
-    keywords: optimizedBlog.seo?.keywords || []
+    keywords: optimizedBlog.seo?.focusKeywords || []
   });
 
   const advanced = calculateAdvancedScore(audit);
   optimizedBlog.seoScore = advanced.total;
 
   setBlogs(prev => {
+    let next: BlogPost[];
     // ⭐⭐⭐ CRITICAL: legal page overwrite
     if (optimizedBlog.pageType) {
       const filtered = prev.filter(
         p => p.pageType !== optimizedBlog.pageType
       );
-      return [optimizedBlog, ...filtered];
+      next = [optimizedBlog, ...filtered];
+      saveWebsiteBlogs(next).catch(() => {});
+      return next;
     }
 
     // normal blog
-    return [optimizedBlog, ...prev];
+    next = [optimizedBlog, ...prev];
+    saveWebsiteBlogs(next).catch(() => {});
+    return next;
   });
 }, []);
 
 
   const updateBlog = useCallback((id: string, updates: Partial<BlogPost>) => {
-  setBlogs(prev =>
-    prev.map(b => {
-      if (b.id !== id) return b;
+    setBlogs(prev => {
+      const next = prev.map(b => {
+        if (b.id !== id) return b;
 
-      const merged: BlogPost = {
-        ...b,
-        ...updates,
+        const merged: BlogPost = {
+          ...b,
+          ...updates,
 
-        // 🔴 CRITICAL — NEVER LOSE LEGAL CORE FIELDS
-        id: b.id,
-        pageType: b.pageType,
-        createdAt: b.createdAt,
-        publishDate: b.publishDate,
+          // 🔴 CRITICAL — NEVER LOSE LEGAL CORE FIELDS
+          id: b.id,
+          pageType: b.pageType,
+          createdAt: b.createdAt,
+          publishDate: b.publishDate,
 
-        seo: updates.seo || b.seo,
+          seo: updates.seo || b.seo,
+          seoValidation: updates.seoValidation || b.seoValidation,
+          validationReport: updates.validationReport || b.validationReport,
 
-        categories:
-          updates.categories !== undefined
-            ? updates.categories
-            : b.categories,
+          categories:
+            updates.categories !== undefined
+              ? updates.categories
+              : b.categories,
 
-        updatedAt: new Date().toISOString()
-      };
+          updatedAt: new Date().toISOString()
+        };
 
-      const audit = runSeoAudit({
-        title: merged.seo?.metaTitle || merged.title,
-        description: merged.seo?.metaDescription || "",
-        content: merged.content || "",
-        keywords: merged.seo?.keywords || []
+        if (updates.seoScore !== undefined) {
+          merged.seoScore = updates.seoScore;
+        }
+
+        return merged;
       });
-
-      const advanced = calculateAdvancedScore(audit);
-      merged.seoScore = advanced.total;
-
-      return merged;
-    })
-  );
-}, []);
+      saveWebsiteBlogs(next).catch(() => {});
+      return next;
+    });
+  }, []);
 
   const deleteBlog = useCallback((id: string) => {
-  setBlogs(prev =>
-    prev.map(b =>
-      b.id === id
-        ? {
-            ...b,
-            trashedAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          }
-        : b
-    )
-  );
-}, []);
+    setBlogs(prev => {
+      const next = prev.map(b =>
+        b.id === id
+          ? {
+              ...b,
+              trashedAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            }
+          : b
+      );
+      saveWebsiteBlogs(next).catch(() => {});
+      return next;
+    });
+  }, []);
 
   const updateProperty = useCallback((id: string, updates: Partial<Property>) => {
     setProperties(prev => prev.map(p => {
@@ -961,19 +1041,13 @@ savePropertyToAPI(optimizedProperty)
         if (updates.price && updates.price !== p.price) {
           newHistory = [...(p.priceHistory || []), { price: updates.price, date: new Date().toISOString(), note: 'Price Updated' }];
         }
-        const next: Property = { ...p, ...updates, priceHistory: newHistory };
-
-          if (next.seo) {
-            const audit = runSeoAudit({
-              title: next.seo.metaTitle || "",
-              description: next.seo.metaDescription || "",
-              content: next.description || "",
-              keywords: next.seo.keywords || []
-         });
-
-         const advanced = calculateAdvancedScore(audit);
-         next.seoScore = advanced.total;
-       }
+        const next: Property = {
+          ...p,
+          ...updates,
+          priceHistory: newHistory,
+          seoValidation: updates.seoValidation || p.seoValidation,
+          validationReport: updates.validationReport || p.validationReport,
+        };
 
 // ✅ BACKGROUND API SYNC
 savePropertyToAPI(next)
@@ -1249,8 +1323,9 @@ const updateLead = useCallback((id: string, updates: Partial<Lead>) => {
 
   const runSeoCrawl = useCallback(async () => {
       try {
-        const snapshots = await runFullSeoCrawl(properties, blogs);
-        setSeoSnapshots(snapshots);
+        const result = await runFullSeoCrawl(properties, blogs);
+        setSeoSnapshots(result.snapshots);
+        setSiteInventory(result.inventory);
       } catch (e) {
         console.error("Manual SEO crawl failed", e);
       }
@@ -1268,7 +1343,7 @@ const updateLead = useCallback((id: string, updates: Partial<Lead>) => {
       addClient, updateClient, deleteClient,
       assignPlotToClient,
       addReferral, updateReferral, deleteReferral, addDoc, pullFromCloud,
-      legalPages, getLegalPage, seoSnapshots, runSeoCrawl, searchIndex,
+      legalPages, getLegalPage, seoSnapshots, siteInventory, runSeoCrawl, searchIndex,
     }}>
       {children}
     </DataContext.Provider>

@@ -45,7 +45,7 @@ const featuredBlogPosts = useMemo(() => {
     const params = new URLSearchParams();
     if (location) params.append('location', location);
     if (propertyType !== 'all') params.append('type', propertyType);
-    navigate(`/search?${params.toString()}`);
+    navigate(`/properties?${params.toString()}`);
   };
 
   const featuredProperties = useMemo(() => {
@@ -196,7 +196,7 @@ const featuredBlogPosts = useMemo(() => {
               <div className="text-red-600 font-bold text-sm uppercase tracking-widest mb-2">{t('featured_collection')}</div>
               <h2 className="text-4xl font-bold text-gray-900 font-playfair">{t('featured_properties')}</h2>
             </div>
-            <button onClick={() => navigate('/search')} className="group flex items-center gap-2 text-gray-900 font-bold hover:text-red-600 transition-colors">
+            <button onClick={() => navigate('/properties')} className="group flex items-center gap-2 text-gray-900 font-bold hover:text-red-600 transition-colors">
               {t('view_all')} <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
@@ -266,7 +266,7 @@ const featuredBlogPosts = useMemo(() => {
               {t('contact_us_today')}
             </button>
             <button 
-              onClick={() => navigate('/search')}
+              onClick={() => navigate('/properties')}
               className="bg-red-700/50 backdrop-blur-sm border border-white/20 text-white px-12 py-4 rounded-2xl font-bold hover:bg-red-700/80 transition-all shadow-xl hover:scale-105 active:scale-95"
             >
               {t('browse_inventory')}

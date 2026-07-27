@@ -31,7 +31,7 @@ const TrashManager: React.FC<TrashManagerProps> = ({ mode = 'blog', onEdit, onVi
           title: b.title,
           description: b.seo?.metaDescription || '',
           content: b.content,
-          keywords: b.seo?.keywords || []
+          keywords: b.seo?.focusKeywords || []
         });
 
         const score = audit.score;

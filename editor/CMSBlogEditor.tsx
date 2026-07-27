@@ -3,7 +3,7 @@ import PremiumEditor from './blocks/PremiumEditor';
 import SEOSection from './blocks/SEOSection';
 import PublishingPanel from './blocks/PublishingPanel';
 import ImageEditorModal from './blocks/ImageEditorModal';
-import { BlogPost, PublishStatus, SEOData } from '../types';
+import { BlogPost, PublishStatus, SeoMetadata } from '../types';
 import { useData } from '../contexts/DataContext';
 import LegalPageEditor from './LegalPageEditor';
 import { triggerSitemap } from "../seo-manager/engine/sitemapTrigger";
@@ -20,7 +20,6 @@ interface CMSBlogEditorProps {
 const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSave, mode = 'full', editorType = 'blog' }) => {
   const [isSEOFetching, setIsSEOFetching] = useState(false);
   const [saveToast, setSaveToast] = useState(false);
-  const safeSEO: SEOData = article.seo ?? { metaTitle:'', metaDescription:'', keywords:[] };
   const { reanalyzeUrl } = useSeoPipeline();
   
   // Image Editing States
@@ -67,16 +66,26 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
     setActiveInlineImageId(null);
   };
 
-  const updateSEO = (updates: Partial<SEOData>) => {
+  const updateSEO = (updates: Partial<SeoMetadata>) => {
   setArticle(prev => ({
     ...prev,
     seo: {
       metaTitle: '',
       metaDescription: '',
-      keywords: [],
-      ...prev.seo,
+      canonicalUrl: '',
+      robots: '',
+      focusKeywords: [],
+      ogTitle: '',
+      ogDescription: '',
+      ogImage: '',
+      twitterCard: '',
+      twitterTitle: '',
+      twitterDescription: '',
+      twitterImage: '',
+      structuredData: '',
+      ...(prev.seo as Partial<SeoMetadata>),
       ...updates
-    }
+    } as SeoMetadata
   }));
 };
 
@@ -116,7 +125,7 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
       ...article,
 
       // ===== HARD IDENTITY =====
-      id: article.id || `legal_${article.pageType ?? 'page'}`,
+      id: article.id || `legal_${article.pageType ?? 'page'}_${Date.now()}`,
       slug: article.pageType ?? article.slug ?? 'legal-page',
       pageType: article.pageType,
 
@@ -148,8 +157,18 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
       seo: article.seo ?? {
         metaTitle: article.title ?? "",
         metaDescription: "",
-        keywords: []
-      }
+        canonicalUrl: "",
+        robots: "index,follow",
+        focusKeywords: [],
+        ogTitle: "",
+        ogDescription: "",
+        ogImage: "",
+        twitterCard: "summary_large_image",
+        twitterTitle: "",
+        twitterDescription: "",
+        twitterImage: "",
+        structuredData: "",
+      } as SeoMetadata
     }
   : {
         ...article,
@@ -281,7 +300,7 @@ const CMSBlogEditor: React.FC<CMSBlogEditorProps> = ({ article, setArticle, onSa
             />
 
             <SEOSection 
-              seo={safeSEO}
+              seo={(article.seo ?? {}) as SeoMetadata}
               onUpdate={updateSEO}
               onAutoFetch={autoFetchSEO}
               isFetching={isSEOFetching}

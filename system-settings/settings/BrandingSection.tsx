@@ -1,6 +1,5 @@
 import React from "react";
 import { Sparkles } from "lucide-react";
-import { useBranding } from "../../BrandingContext";
 
 interface BrandingSectionProps {
   data: {
@@ -11,12 +10,10 @@ interface BrandingSectionProps {
 }
 
 const BrandingSection: React.FC<BrandingSectionProps> = ({ data, onChange }) => {
-  const { updateBranding } = useBranding();
   const MAX_FOOTER_LENGTH = 180;
 
   const handleTextChange = (field: string, value: string) => {
     onChange({ [field]: value });
-    updateBranding({ [field]: value });
   };
 
   return (

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useData } from "../../contexts/DataContext";
 import { useSeoPipeline } from "../hooks/useSeoPipeline";
-import { fetchSeoReport, SeoReport } from "../../utils/gaDataApi";
+import { fetchSeoReport, SeoReport } from "../../api/seoApi";
 
 interface Stat {
   label: string;
@@ -14,35 +14,42 @@ const AnalyticsSection: React.FC = () => {
   const { runFullSync, running } = useSeoPipeline();
   const [report, setReport] = useState<SeoReport | null>(null);
   const [gaError, setGaError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setGaError(null);
     fetchSeoReport()
-      .then(setReport)
+      .then(r => { setReport(r); setLoading(false); })
       .catch(err => {
         console.error("GA API error:", err);
         setGaError(err.message);
         setReport(null);
+        setLoading(false);
       });
   }, []);
 
-  const sessions = report?.ga.sessions ?? seoSnapshots.reduce((s, snap) => s + (snap.sessions || 0), 0);
+  const sessions = report?.ga.sessions ?? 0;
+  const users = report?.ga.users ?? 0;
+  const contentViews = report?.ga.pageviews ?? 0;
   const totalLeads = leads.length;
 
-  const contentViews = report?.ga.pageviews ?? seoSnapshots
-    .filter(s => s.pageType === "blog")
-    .reduce((sum, s) => sum + (s.sessions || 0), 0);
-
   const conversionRate = sessions ? ((totalLeads / sessions) * 100).toFixed(1) : "0";
-
-  const baselineSessions = Math.floor(sessions / (properties.length + blogs.length || 1));
-  const sessionTrend = sessions - baselineSessions;
 
   const stats: Stat[] = [
     {
       label: "Total Sessions",
-      value: sessions.toLocaleString(),
-      hint: report ? "from Google Analytics" : gaError ? "Google API unavailable" : `${sessionTrend >= 0 ? "↑" : "↓"} engagement signal`
+      value: loading ? "--" : sessions.toLocaleString(),
+      hint: report ? "from Google Analytics" : gaError ? "Google API unavailable" : "No data"
+    },
+    {
+      label: "Users",
+      value: loading ? "--" : users.toLocaleString(),
+      hint: report ? "from Google Analytics" : gaError ? "Google API unavailable" : "No data"
+    },
+    {
+      label: "Content Views",
+      value: loading ? "--" : contentViews.toLocaleString(),
+      hint: report ? "from Google Analytics" : gaError ? "Google API unavailable" : "No data"
     },
     {
       label: "Lead Conversions",
@@ -53,11 +60,6 @@ const AnalyticsSection: React.FC = () => {
       label: "Conversion Rate",
       value: `${conversionRate}%`,
       hint: "sessions → leads"
-    },
-    {
-      label: "Content Views",
-      value: contentViews.toLocaleString(),
-      hint: report ? "from Google Analytics" : "blog consumption"
     }
   ];
 
@@ -88,7 +90,7 @@ const AnalyticsSection: React.FC = () => {
       </div>
 
       {/* STATS — identical style to Search Console cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
         {stats.map((s, i) => (
           <div
             key={i}

@@ -13,7 +13,6 @@ import {
   RotateCcw,
   Globe,
   Lock,
-  BarChart3,
 } from 'lucide-react';
 import { SettingsState } from '../types';
 import BrandingSection from './settings/BrandingSection';
@@ -21,8 +20,8 @@ import ContactSection from './settings/ContactSection';
 import SystemSection from './settings/SystemSection';
 import AdminSettingsSection from './settings/AdminSettingsSection';
 import CloudRelaySection from './settings/CloudRelaySection';
-import SeoSettingsSection from './settings/SeoSettingsSection';
 import { useBranding } from '../BrandingContext';
+import { saveWebsiteSettings } from '../services/websiteCms';
 
 
 const INITIAL_STATE: SettingsState = {
@@ -59,7 +58,7 @@ const INITIAL_STATE: SettingsState = {
 };
 
 const Settings: React.FC = () => {
-const { branding, contact, seo, updateBranding, updateContact, updateSeoSettings } = useBranding();
+const { branding, contact, seo, updateBranding, updateContact } = useBranding();
   const [settings, setSettings] = useState<SettingsState>({
   ...INITIAL_STATE,
   branding: {
@@ -122,14 +121,24 @@ const { branding, contact, seo, updateBranding, updateContact, updateSeoSettings
 }, []);
 
 
-  const handleSave = () => {
+  const handleSave = async () => {
     try {
       console.log("SAVE CLICKED");
 
       setIsSaving(true);
       updateBranding(settings.branding);
       updateContact(settings.contact);
-      updateSeoSettings(settings.seo);
+      await saveWebsiteSettings({
+        branding: {
+          siteTitle: settings.branding.siteTitle,
+          footerDescription: settings.branding.footerDescription,
+          primaryLogoLight: '/logo.png',
+          primaryLogoDark: '/logo.png',
+          favicon: '/logo.png',
+        },
+        contact: settings.contact,
+        seo,
+      });
 
       setTimeout(() => {
         setIsSaving(false);
@@ -214,10 +223,6 @@ const handleContactChange = React.useCallback(
                 <AdminSettingsSection />
               </section>
 
-              <section id="seo-integrations" className="scroll-mt-10">
-                 <SectionTitle icon={BarChart3} title="SEO & Analytics Integrations" />
-                 <SeoSettingsSection data={settings.seo} onChange={(data) => updateSection('seo', data)} />
-              </section>
             </div>
 
             {/* RIGHT COLUMN: NAVIGATION SIDEBAR */}
@@ -231,7 +236,6 @@ const handleContactChange = React.useCallback(
                     <NavPill target="system" icon={SettingsIcon} label="System Management" active={activeSection === 'system'} />
                     <NavPill target="cloud-relay" icon={Globe} label="Cloud Relay & VPS Sync" active={activeSection === 'cloud-relay'} />
                     <NavPill target="admin" icon={Lock} label="Admin Settings" active={activeSection === 'admin'} />
-                    <NavPill target="seo-integrations" icon={BarChart3} label="SEO Integrations" active={activeSection === 'seo-integrations'} />
                   </div>
                 </div>
               </div>

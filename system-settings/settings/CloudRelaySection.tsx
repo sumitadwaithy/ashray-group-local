@@ -137,7 +137,7 @@ const CloudRelaySection: React.FC = () => {
                 <h3 className="font-bold text-slate-700 text-sm">VPS Server Connection</h3>
               </div>
               <p className="text-xs text-slate-400 mb-4 font-medium leading-relaxed">
-                Primary API server host used by search databases to look up active entries, verify paperwork, and populate investor portfolios online.
+                Primary API server host powers both Desktop Ledger Synchronization and SEO Services (validation, metadata crawling, and analytics).
               </p>
             </div>
 
@@ -154,6 +154,14 @@ const CloudRelaySection: React.FC = () => {
               {activeBackendUrl && (
                 <p className="text-[10px] text-slate-500 font-mono break-all">Active now: {activeBackendUrl}</p>
               )}
+              <div className="flex items-center gap-2 pt-1">
+                <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Ledger Sync
+                </span>
+                <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  SEO Services
+                </span>
+              </div>
             </div>
           </div>
 

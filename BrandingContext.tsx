@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { storage } from "./services/storage";
+import { fetchWebsiteSettings } from "./services/websiteCms";
 
 const ASHRAY_LOGO = '/logo.png';
 
@@ -122,6 +123,37 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { ...defaultSeo, ...safeSeo };
   });
 
+  useEffect(() => {
+    let mounted = true;
+
+    fetchWebsiteSettings().then((remote) => {
+      if (!mounted || !remote) return;
+
+      const nextBranding = {
+        ...defaultBranding,
+        ...remote.branding,
+        primaryLogoLight: ASHRAY_LOGO,
+        primaryLogoDark: ASHRAY_LOGO,
+        favicon: ASHRAY_LOGO,
+      };
+      const nextContact = { ...defaultContact, ...remote.contact };
+      const nextSeo = { ...defaultSeo, ...remote.seo };
+
+      setBranding(nextBranding);
+      setContact(nextContact);
+      setSeo(nextSeo);
+      storage.set("site_settings", {
+        branding: nextBranding,
+        contact: nextContact,
+        seo: nextSeo,
+      });
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   /* =========================
      SIDE EFFECTS
   ========================= */
@@ -155,6 +187,7 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...fullSettings,
       branding: updated
     });
+
   };
 
   const updateContact = (data: Partial<ContactData>) => {
@@ -167,6 +200,7 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...fullSettings,
       contact: updated
     });
+
   };
 
   const updateSeoSettings = (data: Partial<SeoSettings>) => {
@@ -180,6 +214,7 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...fullSettings,
       seo: { ...safeSeo, ...updated }
     });
+
   };
 
   /* =========================

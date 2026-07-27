@@ -57,7 +57,7 @@ const legalPages = React.useMemo(() => {
             <h4 className="text-lg font-semibold mb-6">{t('quick_links')}</h4>
             <ul className="space-y-3">
               <FooterLink to="/">{t('nav_home')}</FooterLink>
-              <FooterLink to="/search">{t('nav_properties')}</FooterLink>
+              <FooterLink to="/properties">{t('nav_properties')}</FooterLink>
               <FooterLink to="/agents">{t('nav_agents')}</FooterLink>
               <FooterLink to="/contact">{t('nav_contact')}</FooterLink>
               <FooterLink to="/client-login">{t('nav_client_login')}</FooterLink>

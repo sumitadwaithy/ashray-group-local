@@ -1,11 +1,9 @@
 import { useEffect } from "react";
-import { useBranding } from "../../BrandingContext";
+import { SEO_INTEGRATIONS } from "../seoConfig";
 
 export function useGoogleAnalytics() {
-  const { seo } = useBranding();
-
   useEffect(() => {
-    const id = seo.googleAnalyticsId?.trim();
+    const id = SEO_INTEGRATIONS.googleAnalyticsId.trim();
     if (!id) return;
 
     if (document.querySelector(`script[data-ga-id="${id}"]`)) return;
@@ -24,5 +22,5 @@ export function useGoogleAnalytics() {
       gtag('config', '${id}', { send_page_view: true });
     `;
     document.head.appendChild(script2);
-  }, [seo.googleAnalyticsId]);
+  }, []);
 }

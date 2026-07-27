@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useData } from "../../contexts/DataContext";
-import { fetchSeoReport, SeoReport } from "../../utils/gaDataApi";
+import { fetchSeoReport, SeoReport } from "../../api/seoApi";
 
 interface Metric {
   label: string;
@@ -13,79 +13,60 @@ interface Metric {
 const SearchConsoleSection: React.FC = () => {
   const { properties, blogs, leads, seoSnapshots } = useData();
   const [report, setReport] = useState<SeoReport | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchSeoReport().then(setReport).catch(() => setReport(null));
+    fetchSeoReport()
+      .then(r => { setReport(r); setLoading(false); })
+      .catch(() => { setReport(null); setLoading(false); });
   }, []);
 
-  /**
-   * REAL METRIC DERIVATION
-   *
-   * Index coverage → % content with slug + SEO meta
-   * Core Web Vitals → heuristic from SEO score
-   * Avg position → derived from avg SEO health
-   * CTR → leads / traffic
-   */
-
   const metrics: Metric[] = useMemo(() => {
-    const totalContent = properties.length + blogs.length;
+    if (loading) {
+      return [
+        { label: "Clicks", value: "--", status: "", trend: "", icon: "M15 12a3 3 0 11-6 0 3 3 0 016 0z" },
+        { label: "Impressions", value: "--", status: "", trend: "", icon: "M9 17v-6M13 17V7M17 17V4M4 17h16" },
+        { label: "Avg. Position", value: "--", status: "", trend: "", icon: "M7 11l5-5m0 0l5 5m-5-5v12" },
+        { label: "CTR (Overall)", value: "--", status: "", trend: "", icon: "M13 10V3L4 14h7v7l9-11h-7z" },
+      ];
+    }
 
-    const indexedContent = seoSnapshots.length;
-
-    const indexCoverage = totalContent
-      ? (indexedContent / totalContent) * 100
-      : 0;
-
-    const traffic = report?.searchConsole.impressions ?? seoSnapshots.reduce(
-     (s, snap) => s + (snap.sessions || 0),
-      0
-    );
-
-    const avgSeo =
-      totalContent === 0
-        ? 0
-        : Math.round(
-            [
-              ...properties.map(p => p.seoScore || 0),
-              ...blogs.map(b => b.seoScore || 0)
-            ].reduce((a, b) => a + b, 0) / totalContent
-          );
-
-    const avgPosition = report?.searchConsole.position ?? Math.max(1, Math.round(100 - avgSeo));
-
-    const ctr = report?.searchConsole.ctr ?? (traffic === 0 ? 0 : (leads.length / traffic) * 100);
+    const clicks = report?.searchConsole.clicks ?? 0;
+    const impressions = report?.searchConsole.impressions ?? 0;
+    const ctr = report?.searchConsole.ctr ?? 0;
+    const avgPosition = report?.searchConsole.position ?? 0;
 
     return [
       {
-        label: "Index Coverage",
-        value: `${indexCoverage.toFixed(1)}%`,
-        status: indexCoverage > 90 ? "Healthy" : "Improving",
-        trend: `${indexedContent}/${totalContent}`,
-        icon: "M5 13l4 4L19 7"
+        label: "Clicks",
+        value: clicks.toLocaleString(),
+        status: clicks > 0 ? "Active" : "No Data",
+        trend: "from Google Search Console",
+        icon: "M15 12a3 3 0 11-6 0 3 3 0 016 0z"
       },
       {
-        label: "Core Web Vitals",
-        value: avgSeo > 80 ? "Pass" : "Needs Work",
-        status: `${avgSeo}/100`,
-        trend: "Derived from SEO health",
-        icon: "M13 10V3L4 14h7v7l9-11h-7z"
+        label: "Impressions",
+        value: impressions.toLocaleString(),
+        status: impressions > 0 ? "Visible" : "No Data",
+        trend: "from Google Search Console",
+        icon: "M9 17v-6M13 17V7M17 17V4M4 17h16"
       },
       {
         label: "Avg. Position",
         value: avgPosition.toFixed(1),
-        status: avgPosition < 20 ? "Strong" : "Climbing",
-        trend: `SEO Avg ${avgSeo}`,
+        status: avgPosition > 0 && avgPosition < 20 ? "Strong" : avgPosition > 0 ? "Climbing" : "No Data",
+        trend: "from Google Search Console",
         icon: "M7 11l5-5m0 0l5 5m-5-5v12"
       },
       {
         label: "CTR (Overall)",
-        value: `${(ctr * (report ? 100 : 1)).toFixed(2)}%`,
-        status: leads.length > 0 ? "Active" : "No Conversions",
-        trend: `${leads.length} leads`,
-        icon: "M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+        value: `${(ctr * 100).toFixed(2)}%`,
+        status: ctr > 0 ? "Active" : "No Data",
+        trend: "from Google Search Console",
+        icon: "M13 10V3L4 14h7v7l9-11h-7z"
       }
     ];
-  }, [properties, blogs, leads, seoSnapshots, report]);
+  }, [report, loading]);
 
   return (
     <section className="glass-panel p-6 rounded-2xl border border-slate-100 bg-white shadow-sm">

@@ -11,6 +11,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import Search from './pages/Search';
+import GlobalSearch from './pages/GlobalSearch';
 import PropertyDetail from './pages/PropertyDetail';
 import Blog from './pages/Blog';
 import BlogDetail from './components/BlogDetail';
@@ -61,7 +62,8 @@ const AnimatedRoutes = () => {
       {/* Everything else INSIDE Layout */}
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/search" element={<Search />} />
+        <Route path="/properties" element={<Search />} />
+        <Route path="/search" element={<GlobalSearch />} />
         <Route path="/property/:slug" element={<PropertyDetail />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/blog/:slug" element={<BlogDetail />} />

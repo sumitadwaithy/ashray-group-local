@@ -79,6 +79,54 @@ export interface SEOData {
   lastAnalyzed?: string;
 }
 
+export interface SeoMetadata {
+  slug?: string;
+  metaTitle: string;
+  metaDescription: string;
+  canonicalUrl: string;
+  robots: string;
+  focusKeywords: string[];
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
+  twitterCard: string;
+  twitterTitle: string;
+  twitterDescription: string;
+  twitterImage: string;
+  structuredData: string;
+  noIndex?: boolean;
+  noFollow?: boolean;
+  seoValidation?: PersistedSeoValidation;
+  validationReport?: PersistedValidationReport;
+}
+
+export type PageCategory = 'PAGE' | 'PROPERTY' | 'BLOG' | 'LEGAL' | 'SYSTEM';
+
+export type CrawlStatus =
+  | 'Healthy'
+  | 'Missing Meta Description'
+  | 'Missing H1'
+  | 'Duplicate Title'
+  | '404'
+  | 'Canonical Missing'
+  | 'Noindex';
+
+export interface CrawlMetrics {
+  httpStatus: number;
+  responseTimeMs: number;
+  canonicalUrl: string;
+  robotsMeta: string;
+  ogTags: Record<string, string>;
+  twitterCard: string;
+  jsonLdTypes: string[];
+  headings: { tag: string; text: string }[];
+  imageAltCoverage: { total: number; withAlt: number; withoutAlt: number };
+  internalLinks: string[];
+  externalLinks: string[];
+  brokenLinks: string[];
+  wordCount: number;
+}
+
 export enum PublishStatus {
   DRAFT = 'Draft',
   PUBLISHED = 'Published',
@@ -166,14 +214,12 @@ export interface BlogPost {
   trashedAt?: string | null;
   deleted?: boolean;
 
-  seo: {
-    metaTitle?: string;
-    metaDescription?: string;
-    ogTitle?: string;
-    ogDescription?: string;
-    keywords?: string[];
-    canonical?: string;
-  };
+  seo: SeoMetadata;
+  seoValidation?: PersistedSeoValidation;
+  validationReport?: PersistedValidationReport;
+
+  publicUrl?: string;
+  pageCategory?: PageCategory;
 }
 
 
@@ -360,17 +406,6 @@ export interface MarketUpdate {
   source: string;
 }
 
-export interface SeoMetadata {
-  slug: string;
-  metaTitle: string;
-  metaDescription: string;
-  canonicalUrl: string;
-  keywords: string[];
-  ogImage: string;
-  schema: string;
-  lastUpdated: string;
-}
-
 export interface ClientInvestment {
   propertyId: string;
   plotId?: string;
@@ -445,6 +480,8 @@ export interface Property {
   stats: { views: number, enquiries: number };
   priceHistory?: { price: number; date: string; note: string; }[];
   seo: SeoMetadata;
+  seoValidation?: PersistedSeoValidation;
+  validationReport?: PersistedValidationReport;
   seoScore?: number;
   inventory?: PlotUnit[];
   nearbyPlaces?: NearbyPlace[];
@@ -456,6 +493,8 @@ export interface Property {
     connectivityRating: number;
     description: string;
   };
+  publicUrl?: string;
+  pageCategory?: PageCategory;
 }
 
 export interface PlotUnit {
@@ -502,21 +541,43 @@ export interface SEOStats {
   impressions: string;
 }
 
-export interface LighthouseScores {
-  performance: number;
-  seo: number;
-  accessibility: number;
-  bestPractices: number;
-}
-
 export interface ContentItem {
   id: string;
-  type: 'Property' | 'Blog';
   title: string;
   url: string;
-  seoHealth: number; // 0-100
+  seoHealth?: number;
   lastFetched: string;
-  status: 'Optimized' | 'Needs Review' | 'Pending';
+  status: CrawlStatus | 'Pending';
+  categoryId: string;
+  categoryLabel: string;
+  subcategoryId?: string;
+  subcategoryLabel?: string;
+  source: DiscoverySource;
+  httpStatus?: number;
+  responseTimeMs?: number;
+  canonicalUrl?: string;
+  seoMetaTitle?: string;
+  seoMetaDescription?: string;
+  keywords?: string[];
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  twitterCard?: string;
+  robotsMeta?: string;
+  schemaType?: string;
+  wordCount?: number;
+  readabilityScore?: number;
+  keywordDensity?: number;
+  lastPublished?: string;
+  lastCrawlDate?: string;
+  slug?: string;
+  validation?: SeoValidationResult;
+  seoValidation?: PersistedSeoValidation;
+  validationReport?: PersistedValidationReport;
+  weightedScore?: WeightedScoreResult;
+  issues?: SeoIssueDetail[];
+  contentId?: string;
+  contentType?: 'blog' | 'legal' | 'property';
 }
 
 export interface AutomationLog {
@@ -611,6 +672,7 @@ export interface SEORankingSnapshot {
 export interface SEOPageSnapshot {
   id: string;
   pageType: SEOPageType;
+  pageCategory?: PageCategory;
   url: string;
   title: string;
   description?: string;
@@ -649,11 +711,524 @@ export interface SEOPageSnapshot {
   ctr?: number;
   sessions?: number;
 
+  crawlStatus?: CrawlStatus;
+  crawlMetrics?: CrawlMetrics;
+
   lastAnalyzed: string;
 }
 
 export interface SEOEngineState {
   pages: SEOPageSnapshot[];
   keywords: SEOKeyword[];
+  inventory?: SiteInventory;
   lastSync?: string;
 }
+
+/* =========================================================
+   SITE DISCOVERY — PAGE INVENTORY & TAXONOMY
+   ========================================================= */
+
+export type DiscoverySource =
+  | 'router'
+  | 'sitemap'
+  | 'cms_property'
+  | 'cms_blog'
+  | 'cms_legal'
+  | 'navigation'
+  | 'footer'
+  | 'internal_link'
+  | 'manual';
+
+export interface TaxonomyNode {
+  id: string;
+  label: string;
+  parentId: string | null;
+  children?: TaxonomyNode[];
+}
+
+export interface SitePage {
+  id: string;
+  url: string;
+  title: string;
+  source: DiscoverySource;
+  categoryId: string;
+  subcategoryId?: string;
+  categoryLabel: string;
+  subcategoryLabel?: string;
+  discoveredAt: string;
+  seoScore?: number;
+  crawlStatus?: CrawlStatus | 'Pending';
+  crawlMetrics?: CrawlMetrics;
+}
+
+export interface SiteInventory {
+  pages: SitePage[];
+  taxonomy: TaxonomyNode[];
+  totalCount: number;
+  categoryCounts: Record<string, number>;
+  builtAt: string;
+}
+
+export interface TaxonomyRule {
+  id: string;
+  priority: number;
+  categoryId: string;
+  categoryLabel: string;
+  subcategoryId?: string;
+  subcategoryLabel?: string;
+  match: (url: string) => boolean;
+}
+
+/* =========================================================
+   ENTERPRISE — DISCOVERY RECORDS (Phase 1)
+   ========================================================= */
+
+export interface DiscoveryRecord {
+  url: string;
+  title: string;
+  discoveredFrom: string[];
+  discoveredAt: string;
+}
+
+export interface SiteInventoryEntry {
+  id: string;
+  url: string;
+  title: string;
+  discoveredFrom: string[];
+  categoryId: string;
+  subcategoryId?: string;
+  categoryLabel: string;
+  subcategoryLabel?: string;
+  source: DiscoverySource;
+  discoveredAt: string;
+  validatedAt?: string;
+  validation?: PageValidation;
+  policy?: CrawlPolicy;
+}
+
+/* =========================================================
+   ENTERPRISE — CRAWL POLICY (Phase 9)
+   ========================================================= */
+
+export interface CrawlPolicy {
+  isPublic: boolean;
+  allowIndex: boolean;
+  allowCrawl: boolean;
+  includeInSitemap: boolean;
+  exclusionReason?: string;
+}
+
+/* =========================================================
+   ENTERPRISE — URL VALIDATION (Phase 2)
+   ========================================================= */
+
+export interface PageValidation {
+  httpStatus: number;
+  responseTimeMs: number;
+  canonicalUrl: string;
+  metaRobots: string;
+  indexable: boolean;
+  redirectTarget?: string;
+  contentType: string;
+  htmlSize: number;
+  validationTimestamp: string;
+}
+
+/* =========================================================
+   ENTERPRISE — HEALTH ENGINE (Phase 4)
+   ========================================================= */
+
+export type HealthFindingSeverity = 'critical' | 'high' | 'medium' | 'low';
+export type HealthFindingCategory =
+  | 'seo'
+  | 'performance'
+  | 'accessibility'
+  | 'indexability'
+  | 'metadata'
+  | 'structured_data'
+  | 'broken_links'
+  | 'images'
+  | 'internal_linking'
+  | 'security';
+
+export interface HealthFinding {
+  id: string;
+  title: string;
+  description: string;
+  severity: HealthFindingSeverity;
+  category: HealthFindingCategory;
+  affectedPages: string[];
+  affectedCount: number;
+  recommendation: string;
+  detectedAt: string;
+  metric?: number;
+  threshold?: number;
+}
+
+export interface HealthScore {
+  score: number;
+  label: 'good' | 'needs_improvement' | 'poor';
+  findingCount: number;
+}
+
+export interface WebsiteHealthReport {
+  id: string;
+  overall: HealthScore;
+  categories: Partial<Record<HealthFindingCategory, HealthScore>>;
+  findings: HealthFinding[];
+  totalPages: number;
+  generatedAt: string;
+  inventoryId: string;
+}
+
+/* =========================================================
+   ENTERPRISE — REPORTING (Phase 8)
+   ========================================================= */
+
+export type ReportType =
+  | 'seo_report'
+  | 'health_report'
+  | 'broken_links'
+  | 'metadata'
+  | 'image_audit'
+  | 'structured_data'
+  | 'internal_linking';
+
+export interface ReportMeta {
+  id: string;
+  type: ReportType;
+  title: string;
+  generatedAt: string;
+  pageCount: number;
+  findingCount: number;
+}
+
+export interface ReportSection {
+  title: string;
+  summary: string;
+  affectedPages: string[];
+  recommendations: string[];
+  data: Record<string, unknown>;
+}
+
+export interface SeoReport {
+  meta: ReportMeta;
+  sections: ReportSection[];
+  health: WebsiteHealthReport;
+}
+
+/* =========================================================
+   ENTERPRISE — TAXONOMY (Phase 3)
+   ========================================================= */
+
+export const TAXONOMY_HIERARCHY = {
+  marketing: {
+    label: 'Marketing',
+    children: ['home', 'about', 'contact', 'faq', 'agents']
+  },
+  property: {
+    label: 'Property',
+    children: ['listing', 'detail', 'agent', 'project']
+  },
+  blog: {
+    label: 'Blog',
+    children: ['article', 'category', 'tag']
+  },
+  legal: {
+    label: 'Legal',
+    children: ['privacy', 'cookie', 'refund', 'terms', 'disclaimer']
+  },
+  search: {
+    label: 'Search',
+    children: ['search', 'results']
+  },
+  account: {
+    label: 'Account',
+    children: ['login', 'register', 'dashboard']
+  },
+  admin: {
+    label: 'Admin',
+    children: ['crm', 'seo', 'settings']
+  },
+  system: {
+    label: 'System',
+    children: ['robots', 'sitemap', 'error_404', 'error_500']
+  }
+} as const;
+
+export type TaxonomyCategory = keyof typeof TAXONOMY_HIERARCHY;
+export type TaxonomySubcategory<
+  C extends TaxonomyCategory = TaxonomyCategory
+> = (typeof TAXONOMY_HIERARCHY)[C]['children'][number];
+
+/* =========================================================
+   REFACTORED SEO — COMPARISON, VALIDATION, SCORING
+   ========================================================= */
+
+export type ValidationStatus = 'pass' | 'fail' | 'missing' | 'mismatch' | 'not_checked';
+
+export interface FallbackMeta {
+  autoGenerated: boolean;
+  sourceField: string;
+  sourceLabel: string;
+  finalValue: string;
+}
+
+export interface SeoFieldComparison {
+  field: string;
+  configured: string | null;
+  rendered: string | null;
+  status: ValidationStatus;
+  difference?: string;
+  fallback?: FallbackMeta;
+}
+
+export interface ValidationIssue {
+  field: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  whyFailed: string;
+  expectedHtml: string;
+  detectedHtml: string;
+  howToFix: string;
+}
+
+export interface RuleResult {
+  ruleId: string;
+  field: string;
+  status: ValidationStatus;
+  configured: string | null;
+  rendered: string | null;
+  difference?: string;
+}
+
+export interface PersistedValidationReport {
+  pageId: string;
+  validatedAt: string;
+  score: number;
+  status: 'Healthy' | 'Good' | 'Needs Attention' | 'Critical' | 'Not Validated';
+  passed: number;
+  failed: number;
+  total: number;
+  issues: ValidationIssue[];
+  ruleResults: RuleResult[];
+  renderedMetadata?: RenderedSeoData;
+}
+
+export interface PersistedSeoValidation {
+  passedChecks: number;
+  failedChecks: number;
+  totalChecks: number;
+  score: number;
+  status: 'Healthy' | 'Good' | 'Needs Attention' | 'Critical' | 'Not Validated';
+  failedRules: string[];
+  validatedAt: string;
+  comparisons?: SeoFieldComparison[];
+}
+
+export interface SeoValidationResult {
+  url: string;
+  comparisons: SeoFieldComparison[];
+  passed: number;
+  failed: number;
+  total: number;
+  validatedAt: string;
+  score?: number;
+  status?: string;
+  failedRules?: string[];
+  passedChecks?: number;
+  failedChecks?: number;
+  totalChecks?: number;
+}
+
+export interface WeightedScoreCriterion {
+  id: string;
+  label: string;
+  weight: number;
+  score: number;
+  maxScore: number;
+  passed: boolean;
+  details?: string;
+}
+
+export interface WeightedScoreResult {
+  total: number;
+  maxTotal: number;
+  percentage: number;
+  criteria: WeightedScoreCriterion[];
+  label: 'poor' | 'needs_improvement' | 'good' | 'excellent';
+}
+
+export interface SeoIssueDetail {
+  criterionId: string;
+  label: string;
+  whyFailed: string;
+  expectedHtml: string;
+  detectedHtml: string;
+  howToFix: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+}
+
+export interface SeoDetailEntry {
+  field: string;
+  configuredValue: string | null;
+  renderedValue: string | null;
+  validationStatus: ValidationStatus;
+  difference: string | null;
+}
+
+export interface SeoDetailsPanelData {
+  title: SeoDetailEntry;
+  metaDescription: SeoDetailEntry;
+  canonicalUrl: SeoDetailEntry;
+  focusKeywords: SeoDetailEntry;
+  robots: SeoDetailEntry;
+  ogTitle: SeoDetailEntry;
+  ogDescription: SeoDetailEntry;
+  ogImage: SeoDetailEntry;
+  twitterCard: SeoDetailEntry;
+  twitterTitle: SeoDetailEntry;
+  twitterDescription: SeoDetailEntry;
+  twitterImage: SeoDetailEntry;
+  schemaType: SeoDetailEntry;
+  h1Tag: SeoDetailEntry;
+  headingStructure: SeoDetailEntry;
+  wordCount: SeoDetailEntry;
+  readability: SeoDetailEntry;
+  keywordDensity: SeoDetailEntry;
+}
+
+export interface RenderedSeoData {
+  title: string;
+  metaDescription: string;
+  canonicalUrl: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
+  twitterCard: string;
+  twitterTitle: string;
+  twitterDescription: string;
+  twitterImage: string;
+  robotsMeta: string;
+  h1Tag: string;
+  schemaTypes: string[];
+  keywords: string[];
+  focusKeywordsInContent: string[];
+}
+
+/* =========================================================
+   LIGHTHOUSE — REAL AUDIT TYPES
+   ========================================================= */
+
+export interface LighthouseScores {
+  performance: number | null;
+  accessibility: number | null;
+  bestPractices: number | null;
+  seo: number | null;
+}
+
+export interface LighthouseMetrics {
+  fcp: number | null;
+  lcp: number | null;
+  cls: number | null;
+  inp: number | null;
+  tbt: number | null;
+  speedIndex: number | null;
+  tti: number | null;
+}
+
+export interface LighthouseDisplayValues {
+  fcp: string | null;
+  lcp: string | null;
+  cls: string | null;
+  inp: string | null;
+  tbt: string | null;
+  speedIndex: string | null;
+  tti: string | null;
+}
+
+export interface LighthouseOpportunity {
+  id: string;
+  title: string;
+  description: string;
+  score: number | null;
+  numericValue: number | null;
+  displayValue: string | null;
+  potentialSavings: string | null;
+  metricSavings: {
+    lcpMs: number | null;
+    fcpMs: number | null;
+  };
+}
+
+export interface LighthouseDiagnostic {
+  id: string;
+  title: string;
+  description: string;
+  score: number | null;
+  numericValue: number | null;
+  displayValue: string | null;
+}
+
+export interface LighthouseResourceSummary {
+  totalTransferSize: number;
+  totalRequestCount: number;
+  imageTransferSize: number;
+  imageRequestCount: number;
+  scriptTransferSize: number;
+  scriptRequestCount: number;
+  styleTransferSize: number;
+  styleRequestCount: number;
+}
+
+export interface LighthouseAuditResult {
+  id: string;
+  url: string;
+  timestamp: string;
+  lighthouseVersion: string;
+  scores: LighthouseScores;
+  metrics: LighthouseMetrics;
+  displayValues: LighthouseDisplayValues;
+  opportunities: LighthouseOpportunity[];
+  diagnostics: LighthouseDiagnostic[];
+  resourceSummary: LighthouseResourceSummary;
+  largestImage: string | null;
+  hasCaching: boolean;
+  hasCompression: boolean;
+  usesModernFormats: boolean;
+  renderBlockingResources: string[];
+  lazyLoadingCount: number;
+}
+
+export interface LighthouseRunStatus {
+  id: string;
+  url: string;
+  status: 'queued' | 'running' | 'complete' | 'error';
+  logs: { timestamp: string; message: string; type: string }[];
+  startTime: string;
+  endTime: string | null;
+  result: LighthouseAuditResult | null;
+  error: string | null;
+}
+
+export interface LighthouseComparisonDiff {
+  scores: Record<string, { before: number | null; after: number | null; delta: number | null }>;
+  metrics: Record<string, { before: number | null; after: number | null; delta: number | null }>;
+  timestamp: string;
+}
+
+export const SEO_SCORING_CRITERIA = [
+  { id: 'title', label: 'Title', weight: 12 },
+  { id: 'description', label: 'Description', weight: 10 },
+  { id: 'canonical', label: 'Canonical', weight: 6 },
+  { id: 'h1', label: 'H1', weight: 8 },
+  { id: 'heading_structure', label: 'Heading Structure', weight: 6 },
+  { id: 'images', label: 'Images', weight: 5 },
+  { id: 'alt_text', label: 'Alt Text', weight: 7 },
+  { id: 'internal_links', label: 'Internal Links', weight: 6 },
+  { id: 'structured_data', label: 'Structured Data', weight: 10 },
+  { id: 'open_graph', label: 'Open Graph', weight: 8 },
+  { id: 'twitter_card', label: 'Twitter Card', weight: 6 },
+  { id: 'robots', label: 'Robots', weight: 5 },
+  { id: 'performance', label: 'Performance', weight: 6 },
+  { id: 'accessibility', label: 'Accessibility', weight: 5 },
+] as const;

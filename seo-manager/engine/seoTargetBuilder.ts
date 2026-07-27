@@ -1,7 +1,8 @@
 /* =========================================================
-   SEO TARGET BUILDER
-   Converts platform data → crawl targets
-========================================================= */
+   @deprecated SEO TARGET BUILDER
+   SiteInventory is now the single source of truth.
+   Use appInventory from siteDiscovery.ts instead.
+   ========================================================= */
 
 import { CrawlTarget } from "./seoCrawler";
 import { Property, BlogPost, SEOPageType } from "../../types";
@@ -11,44 +12,35 @@ const BASE =
     ? window.location.origin
     : "https://ashraygroup.in";
 
-/* =========================================================
-   PROPERTY TARGETS
-========================================================= */
-
 export function buildPropertyTargets(properties: Property[]): CrawlTarget[] {
   return properties.map(p => ({
     id: p.id,
     pageType: "property" as SEOPageType,
     title: p.title,
-    url: p.seo?.canonicalUrl || `${BASE}/property/${p.seo?.slug}`
+    url: p.publicUrl || p.seo?.canonicalUrl || `${BASE}/property/${p.seo?.slug}`
   }));
 }
-
-/* =========================================================
-   BLOG TARGETS
-========================================================= */
 
 export function buildBlogTargets(blogs: BlogPost[]): CrawlTarget[] {
-  return blogs.map(b => ({
-    id: b.id,
-    pageType: (b.pageType ?? "blog") as SEOPageType,
-    title: b.title,
-    url: `${BASE}/blog/${b.slug}`
-  }));
+  return blogs.map(b => {
+    const isLegal = !!b.pageType;
+    return {
+      id: b.id,
+      pageType: (isLegal ? "legal" : "blog") as SEOPageType,
+      title: b.title,
+      url: b.publicUrl || (isLegal ? `${BASE}/${b.pageType}` : `${BASE}/blog/${b.slug}`)
+    };
+  });
 }
-
-/* =========================================================
-   GLOBAL PAGE TARGETS
-========================================================= */
 
 export function buildGlobalTargets(): CrawlTarget[] {
   const pages = [
     { id: "home", url: `${BASE}/`, title: "Home" },
-    { id: "search", url: `${BASE}/search`, title: "Search" },
+    { id: "property_listing", url: `${BASE}/properties`, title: "Properties" },
+    { id: "global_search", url: `${BASE}/search`, title: "Global Search" },
     { id: "agents", url: `${BASE}/agents`, title: "Agents" },
     { id: "contact", url: `${BASE}/contact`, title: "Contact" }
   ];
-
   return pages.map(p => ({
     id: p.id,
     pageType: "global",
@@ -56,10 +48,6 @@ export function buildGlobalTargets(): CrawlTarget[] {
     url: p.url
   }));
 }
-
-/* =========================================================
-   MASTER BUILDER
-========================================================= */
 
 export function buildAllTargets(
   properties: Property[],

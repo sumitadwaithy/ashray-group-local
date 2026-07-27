@@ -32,6 +32,4 @@ export function getLogs(): SeoLogEntry[] {
   return logs;
 }
 
-export function clearLogs() {
-  logs = [];
-}
+

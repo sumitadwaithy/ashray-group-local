@@ -4,8 +4,8 @@
 ========================================================= */
 
 import { crawlSite } from "./seoCrawler";
-import { buildAllTargets } from "./seoTargetBuilder";
-import { SEOPageSnapshot, Property, BlogPost } from "../../types";
+import { buildSiteInventory, sitePagesToCrawlTargets } from "./siteDiscovery";
+import { SEOPageSnapshot, Property, BlogPost, SiteInventory } from "../../types";
 
 import { runSeoAudit } from "../../utils/seoAudit";
 import { calculateAdvancedScore } from "../../utils/scoreEngine";
@@ -26,7 +26,6 @@ function snapshotToAuditInput(snapshot: SEOPageSnapshot) {
       snapshot.meta?.description ??
       "",
 
-    /* REQUIRED BY AUDIT */
     content:
       snapshot.textContent ??
       snapshot.content ??
@@ -35,7 +34,6 @@ function snapshotToAuditInput(snapshot: SEOPageSnapshot) {
     keywords:
       snapshot.keywords?.map(k => k.keyword) ?? [],
 
-    /* IMPORTANT — COUNTS (your audit expects numbers) */
     headings: snapshot.headings?.length ?? 0,
     images: snapshot.images?.length ?? 0,
 
@@ -71,21 +69,29 @@ function buildViewLookup(properties: Property[], blogs: BlogPost[]) {
   return map;
 }
 
+function mapCrawlIdToPageId(crawlId: string): string[] {
+  return crawlId.split(':').slice(1).join(':').split(',').map(s => s.trim());
+}
+
 export async function runFullSeoCrawl(
   properties: Property[],
   blogs: BlogPost[]
-) {
-  /* 1️⃣ Build crawl targets */
-  const targets = buildAllTargets(properties, blogs);
+): Promise<{ snapshots: SEOPageSnapshot[]; inventory: SiteInventory }> {
+  /* 1️⃣ Build site inventory */
+  const inventory = await buildSiteInventory(properties, blogs);
 
-  /* 2️⃣ Crawl */
-  const crawlResults = await crawlSite(targets, 4);
+  /* 2️⃣ Convert to crawl targets */
+  const targets = sitePagesToCrawlTargets(inventory.pages);
+  const crawlTargets = targets.map(t => ({ ...t, pageType: t.pageType as any }));
 
-  /* 3️⃣ Enrich with real view data */
+  /* 3️⃣ Crawl */
+  const crawlResults = await crawlSite(crawlTargets, 4);
+
   const viewLookup = buildViewLookup(properties, blogs);
 
-  pushLog(`Crawling ${targets.length} pages (properties, blogs, globals)...`, 'info');
-  pushLog(`Found ${crawlResults.length} crawlable URLs`, 'success');
+  pushLog(`Discovered ${inventory.totalCount} pages from router, CMS, sitemap, nav, footer`, 'info');
+  pushLog(`Crawling ${targets.length} discovered URLs`, 'info');
+  pushLog(`Crawled ${crawlResults.length} pages`, 'success');
 
   /* 4️⃣ Audit + scoring */
   const enriched = crawlResults.map(result => {
@@ -95,7 +101,9 @@ export async function runFullSeoCrawl(
 
     const audit = runSeoAudit(auditInput);
 
-    const score = calculateAdvancedScore(audit);
+    const is404 = snapshot.crawlStatus === '404' || snapshot.crawlMetrics?.httpStatus === 404;
+
+    const score = is404 ? { technical: 0, content: 0, structure: 0, authority: 0, ux: 0, total: 0 } : calculateAdvancedScore(audit);
 
     const views = viewLookup.get(snapshot.id) ?? 0;
 
@@ -112,9 +120,11 @@ export async function runFullSeoCrawl(
   const avgScore = Math.round(enriched.reduce((s, e) => s + (e.score?.total ?? 0), 0) / (enriched.length || 1));
   const topScore = Math.max(...enriched.map(e => e.score?.total ?? 0));
   const lowScore = Math.min(...enriched.map(e => e.score?.total ?? 0));
+  const notFound = enriched.filter(e => e.crawlStatus === '404').length;
 
   pushLog(`Audit complete — avg score ${avgScore}/100 (best ${topScore}, worst ${lowScore})`, 'success');
+  if (notFound > 0) pushLog(`${notFound} page(s) returned 404 — scores zeroed`, 'warning');
   pushLog(`Total views across all pages: ${enriched.reduce((s, e) => s + (e.sessions ?? 0), 0).toLocaleString()}`, 'info');
 
-  return enriched;
+  return { snapshots: enriched, inventory };
 }

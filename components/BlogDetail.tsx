@@ -8,6 +8,8 @@ import PropertyCard from "../components/PropertyCard";
 import { extractFAQ } from "../utils/faqExtractor";
 import { buildFAQSchema } from "../utils/faqSchema";
 import { useParams, useNavigate } from 'react-router-dom';
+import SEO from "./SEO";
+import { generateBlogMetadata } from "../utils/metadataGenerator";
 
 const normalizeSlug = (post: BlogPost) => {
   const base = post.slug || post.title;
@@ -40,6 +42,15 @@ const visibleBlogs = useMemo(() => {
   if (!post) {
     return <div className="p-20 text-center">Post not found</div>;
   }
+
+  const blogSlug = post.slug || normalizeSlug(post);
+  const blogSeo = generateBlogMetadata(
+    post.title,
+    blogSlug,
+    post.excerpt || "",
+    post.seo
+  );
+
   const safeContent = post.content ?? "";
 
 const extractQuoteFromHTML = (html: string) => {
@@ -353,7 +364,9 @@ const LoginModal: React.FC<{
   const categoryName = getCategoryName(post);
 
   return (
-    <div className="bg-white min-h-screen relative font-['Plus_Jakarta_Sans']">
+    <>
+      <SEO metadata={blogSeo} type="article" />
+      <div className="bg-white min-h-screen relative font-['Plus_Jakarta_Sans']">
       {faqSchema && (
   <script
     type="application/ld+json"
@@ -766,7 +779,8 @@ const LoginModal: React.FC<{
                </form>
             </div>
          </div>
-    </div>
+     </div>
+    </>
   );
 };
 
