@@ -10,7 +10,7 @@ import { metadataToSnapshot } from "../utils/metadataGenerator";
 import { runFullSeoCrawl } from "../seo-manager/engine/seoRunner";
 import { runMigration, getLegacyPages } from "../utils/seoMigration";
 import { getBackendUrl } from '../utils/backendUrl';
-import { fetchWebsiteBlogs, saveWebsiteBlogs } from '../services/websiteCms';
+import { fetchWebsiteBlogs, saveWebsiteBlogs, fetchWebsiteProperties, saveWebsiteProperties, fetchWebsiteLeads, saveWebsiteLeads, fetchWebsiteAgents, saveWebsiteAgents } from '../services/websiteCms';
 
 // --- Backend Discovery ---
 // Priority: 1) settings.backendUrl (from website admin), 2) local machine discovery
@@ -44,8 +44,26 @@ export async function resolveBackendUrl(): Promise<string> {
     }
   } catch {}
 
-  // 1) Check if admin configured a backend URL in website settings
-  const settingsUrl = getSettingsBackendUrl().replace(/\/$/, '');
+  // 1) Check if admin configured a backend URL in website settings (localStorage)
+  let settingsUrl = getSettingsBackendUrl().replace(/\/$/, '');
+
+  // 1b) Fallback: fetch backend URL from CMS (persists across devices)
+  if (!settingsUrl) {
+    try {
+      const cmsRes = await fetch('/api/cms.php?resource=settings');
+      if (cmsRes.ok) {
+        const cmsPayload = await cmsRes.json();
+        const cmsBackendUrl = cmsPayload?.data?.backendUrl;
+        if (cmsBackendUrl) {
+          settingsUrl = cmsBackendUrl.replace(/\/$/, '');
+          localStorage.setItem('ashray_backend_url', settingsUrl);
+          const raw = localStorage.getItem('ashray_settings');
+          const s = raw ? JSON.parse(raw) : {};
+          localStorage.setItem('ashray_settings', JSON.stringify({ ...s, backendUrl: settingsUrl }));
+        }
+      }
+    } catch {}
+  }
 
   // Only try localhost discovery when running in dev mode (localhost:3000/3001).
   // In production, the website has no local backend — skip straight to the settings URL.
@@ -127,6 +145,29 @@ function hasMeaningfulWebsiteContent(blogs: BlogPost[]): boolean {
       blog.image
     )
   );
+}
+
+function enrichPropertiesForSeo(propertyList: any[]): Property[] {
+  return propertyList.map((p: any) => {
+    const current = p.seo || {};
+    if (!current.metaTitle || current.metaTitle === p.title) {
+      const seo = generateMetadata({
+        title: p.title,
+        locality: p.locality,
+        type: p.type,
+        size: p.plotSize,
+        approval: p.approval,
+        id: p.id,
+        price: p.price
+      });
+      return { ...p, seo: { ...seo, slug: current.slug || seo.slug } };
+    }
+    return p;
+  });
+}
+
+function persistWebsiteProperties(properties: Property[]) {
+  saveWebsiteProperties(properties).catch(() => {});
 }
 
 async function savePropertyToAPI(property: any): Promise<any> {
@@ -214,94 +255,56 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [properties, setProperties] = useState<Property[]>([]);
 
-  const [agents, setAgents] = useState<Agent[]>(() => {
-    const saved = localStorage.getItem("agents");
-    return saved ? JSON.parse(saved) : AGENTS;
-  });
+  const [agents, setAgents] = useState<Agent[]>(AGENTS);
 
-  const [applications, setApplications] = useState<AgentApplication[]>(() => {
-    const saved = localStorage.getItem("applications");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [applications, setApplications] = useState<AgentApplication[]>([]);
 
-  const [clients, setClients] = useState<Client[]>(() => {
-    const saved = localStorage.getItem("clients");
-    return saved ? JSON.parse(saved) : CLIENTS;
-  });
+  const [clients, setClients] = useState<Client[]>(CLIENTS);
 
   const [transactions, setTransactions] = useState<any[]>([]);
 
-  const [investors, setInvestors] = useState<any[]>(() => {
-    const saved = localStorage.getItem("investors");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [investors, setInvestors] = useState<any[]>([]);
 
-  const [docs, setDocs] = useState<any[]>(() => {
-    const saved = localStorage.getItem("docs");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [docs, setDocs] = useState<any[]>([]);
 
-  const [leads, setLeads] = useState<Lead[]>(() => {
-    const saved = localStorage.getItem("leads");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [leads, setLeads] = useState<Lead[]>([]);
 
   const [pendingReceipts, setPendingReceipts] = useState<any[]>([]);
   const [marketUpdates, setMarketUpdates] = useState<any[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [settings, setSettings] = useState<any>(null);
-  const [referrals, setReferrals] = useState<Referral[]>(() => {
-    const saved = localStorage.getItem("referrals");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [referrals, setReferrals] = useState<Referral[]>([]);
 
-const [blogs, setBlogs] = useState<BlogPost[]>(() => {
-  const saved = localStorage.getItem("blogs");
-  if (!saved) return [];
-
-  const parsed = JSON.parse(saved);
-
-  return parsed.map((b: any) => {
-  const categories =
-    Array.isArray(b.categories)
-      ? b.categories
-      : b.category
-      ? [typeof b.category === "string" ? b.category : b.category.name]
-      : ["Uncategorized"];
-
-  return {
-    ...b,
-    categories,
-
-    seo: b.seo || {
-      metaTitle: b.title || "",
-      metaDescription: "",
-      keywords: []
-    }
-  };
-});
-}); 
+const [blogs, setBlogs] = useState<BlogPost[]>([]);
 
 useEffect(() => {
   let mounted = true;
 
   fetchWebsiteBlogs().then((remoteBlogs) => {
     if (!mounted || !remoteBlogs) return;
-
-    try {
-      const saved = localStorage.getItem("blogs");
-      const localBlogs = saved ? JSON.parse(saved) as BlogPost[] : [];
-      if (hasMeaningfulWebsiteContent(localBlogs)) {
-        localStorage.setItem("blogs_backup_before_cms_sync", JSON.stringify(localBlogs));
-      }
-
-      if (!hasMeaningfulWebsiteContent(remoteBlogs) && hasMeaningfulWebsiteContent(localBlogs)) {
-        console.warn("Website CMS returned empty blog/legal data while this browser still has local content. Keeping local data for recovery.");
-        return;
-      }
-    } catch {}
-
     setBlogs(remoteBlogs);
+  });
+
+  return () => {
+    mounted = false;
+  };
+}, []);
+
+useEffect(() => {
+  let mounted = true;
+
+  fetchWebsiteLeads<Lead>().then((remoteLeads) => {
+    if (!mounted) return;
+    if (Array.isArray(remoteLeads) && remoteLeads.length > 0) {
+      setLeads(remoteLeads);
+    }
+  });
+
+  fetchWebsiteAgents<Agent>().then((remoteAgents) => {
+    if (!mounted) return;
+    if (Array.isArray(remoteAgents) && remoteAgents.length > 0) {
+      setAgents(remoteAgents);
+    }
   });
 
   return () => {
@@ -459,7 +462,7 @@ useEffect(() => {
 PURE SELECTOR
 */
 const legalPages = useMemo(() => {
-  return blogs.filter(b => b.pageType);
+  return blogs.filter(b => b.pageType && !b.trashedAt && !b.deleted);
 }, [blogs]);
 
 /* ================= GLOBAL SEARCH INDEX ================= */
@@ -482,7 +485,7 @@ const searchIndex = useMemo<SearchItem[]>(() => {
   }));
 
   const blogItems: SearchItem[] = blogs
-    .filter(b => !b.pageType)
+    .filter(b => !b.pageType && !b.trashedAt && !b.deleted)
     .map(b => ({
       id: b.id,
       type: "blog",
@@ -536,61 +539,11 @@ const searchIndex = useMemo<SearchItem[]>(() => {
 }, [properties, blogs, legalPages, agents, clients]);
 
 const getLegalPage = useCallback((type: LegalPageType) => {
-  return blogs.find(b => b.pageType === type);
+  return blogs.find(b => b.pageType === type && !b.trashedAt && !b.deleted);
 }, [blogs]);
 
 
-  const safeSetItem = (key: string, value: any) => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (e: any) {
-      if (e.name === 'QuotaExceededError') {
-        console.warn(`localStorage quota exceeded for "${key}". Data will not be cached.`);
-      }
-    }
-  };
-
-  useEffect(() => {
-    safeSetItem("agents", agents);
-  }, [agents]);
-
-  useEffect(() => {
-    safeSetItem("applications", applications);
-  }, [applications]);
-
-  useEffect(() => {
-    safeSetItem("clients", clients);
-  }, [clients]);
-
-  useEffect(() => {
-    safeSetItem("leads", leads);
-  }, [leads]);
-
-  useEffect(() => {
-    safeSetItem("referrals", referrals);
-  }, [referrals]);
-
-  useEffect(() => {
-    safeSetItem("investors", investors);
-  }, [investors]);
-
-  useEffect(() => {
-    try {
-      resolveBackendUrl().then(backendUrl => {
-        safeSetItem("docs", docs.map((d: any) => {
-          const { fileData, ...rest } = d;
-          return {
-            ...rest,
-            serveUrl: `${backendUrl}/api/doc/serve/${encodeURIComponent(d.id)}`,
-          };
-        }));
-      });
-    } catch {}
-  }, [docs]);
-
-  useEffect(() => {
-    safeSetItem("blogs", blogs);
-  }, [blogs]);
+  // (localStorage persistence removed — all shared data now lives in CMS/backend)
 
   // 🔥 PULL FROM CLOUD — Manual trigger (login or "Pull from Cloud" button)
   const pullFromCloud = useCallback(async () => {
@@ -1085,11 +1038,27 @@ savePropertyToAPI(next)
     ));
   }, []);
 
-  const addAgent = useCallback((agent: Agent) => setAgents(prev => [...prev, agent]), []);
-  const updateAgent = useCallback((id: string, updates: Partial<Agent>) => {
-    setAgents(prev => prev.map(a => a.id === id ? { ...a, ...updates } : a));
+  const addAgent = useCallback((agent: Agent) => {
+    setAgents(prev => {
+      const next = [...prev, agent];
+      saveWebsiteAgents(next).catch(() => {});
+      return next;
+    });
   }, []);
-  const deleteAgent = useCallback((id: string) => setAgents(prev => prev.filter(a => a.id !== id)), []);
+  const updateAgent = useCallback((id: string, updates: Partial<Agent>) => {
+    setAgents(prev => {
+      const next = prev.map(a => a.id === id ? { ...a, ...updates } : a);
+      saveWebsiteAgents(next).catch(() => {});
+      return next;
+    });
+  }, []);
+  const deleteAgent = useCallback((id: string) => {
+    setAgents(prev => {
+      const next = prev.filter(a => a.id !== id);
+      saveWebsiteAgents(next).catch(() => {});
+      return next;
+    });
+  }, []);
 
   const addApplication = useCallback(async (application: AgentApplication) => {
     setApplications(prev => [...prev, application]);
@@ -1146,7 +1115,11 @@ savePropertyToAPI(next)
     ]
   };
 
-  setLeads(prev => [enrichedLead, ...prev]);
+  setLeads(prev => {
+    const next = [enrichedLead, ...prev];
+    saveWebsiteLeads(next).catch(() => {});
+    return next;
+  });
 
   notifyNewLead(enrichedLead);
 
@@ -1165,8 +1138,8 @@ savePropertyToAPI(next)
 const updateLead = useCallback((id: string, updates: Partial<Lead>) => {
   const now = new Date().toISOString();
 
-  setLeads(prev =>
-    prev.map(l => {
+  setLeads(prev => {
+    const next = prev.map(l => {
       if (l.id !== id) return l;
 
       const activityType: NonNullable<Lead["activity"]>[number]["type"] =
@@ -1204,11 +1177,19 @@ const updateLead = useCallback((id: string, updates: Partial<Lead>) => {
 
         activity: [activityEntry, ...(l.activity ?? [])]
       };
-    })
-  );
+    });
+    saveWebsiteLeads(next).catch(() => {});
+    return next;
+  });
 }, []);
 
-  const deleteLead = useCallback((id: string) => setLeads(prev => prev.filter(l => l.id !== id)), []);
+  const deleteLead = useCallback((id: string) => {
+    setLeads(prev => {
+      const next = prev.filter(l => l.id !== id);
+      saveWebsiteLeads(next).catch(() => {});
+      return next;
+    });
+  }, []);
 
   const addClient = useCallback(async (client: Client) => {
     setClients(prev => [client, ...prev]);

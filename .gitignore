@@ -25,6 +25,12 @@ dist-ssr
 *.sw?
 .env
 
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.db
+
 # Server-only Google credentials. Never deploy these within public_html or commit them.
 backend/config.php
 backend/*.service-account.json

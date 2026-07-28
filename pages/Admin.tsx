@@ -8,6 +8,7 @@ import { useData } from '../contexts/DataContext';
 import { NAGPUR_LOCALITIES, APPROVAL_AUTHORITIES, PLOT_TYPES, DEFAULT_ROLE_PERMISSIONS, PERMISSION_DEFINITIONS, PERMISSION_GROUPS } from '../constants';
 import LeafletMap from '../components/LeafletMap';
 import { BlogArticle, BlogPost, PublishStatus, Post, Permission  } from '../types';
+import { fetchWebsiteSettings, saveWebsiteSettings } from '../services/websiteCms';
 import AdminDashboard from "./AdminDashboard";
 import SEOManager from '../seo-manager/SEOManager';
 import { runSeoAudit } from '../utils/seoAudit';
@@ -45,43 +46,8 @@ const AVAILABLE_AMENITIES = [
   'Gym', 'Swimming Pool', 'Play Area', 'Street Lights', 'Vastu Compliant'
 ];
 
-const ADMIN_PROFILE_KEY = 'ashray_admin_profile';
-const ADMIN_USERNAME_KEY = 'ashray_admin_username';
-const ADMIN_PASSWORD_KEY = 'ashray_admin_password';
-
-const getAdminProfile = (): AdminProfile => {
-  const stored = localStorage.getItem(ADMIN_PROFILE_KEY);
-  if (stored) return JSON.parse(stored);
-
-  return {
-    id: 'admin_1',
-    name: 'Super Admin',
-    email: 'admin@ashraygroup.com',
-    photo: '',
-    role: 'Super Admin',
-    permissions: []
-  };
-};
-
-const setAdminProfile = (profile: AdminProfile) => {
-  localStorage.setItem(ADMIN_PROFILE_KEY, JSON.stringify(profile));
-};
-
-const getAdminUsername = (): string => {
-  return localStorage.getItem(ADMIN_USERNAME_KEY) || 'admin';
-};
-
-const setAdminUsername = (newUsername: string) => {
-  localStorage.setItem(ADMIN_USERNAME_KEY, newUsername);
-};
-
-const getAdminPassword = (): string => {
-  return localStorage.getItem(ADMIN_PASSWORD_KEY) || 'ashray123';
-};
-
-const setAdminPassword = (newPassword: string) => {
-  localStorage.setItem(ADMIN_PASSWORD_KEY, newPassword);
-};
+const DEFAULT_ADMIN_USERNAME = 'admin';
+const DEFAULT_ADMIN_PASSWORD = 'ashray123';
 
 interface AdminLoginProps {
   username: string;
@@ -274,6 +240,24 @@ const Admin: React.FC = () => {
   const [loginError, setLoginError] = useState('');
   const [showResetModal, setShowResetModal] = useState(false);
   const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [cmsAdmin, setCmsAdmin] = useState<{ username: string; password: string; profile: AdminProfile | null }>({
+    username: DEFAULT_ADMIN_USERNAME,
+    password: DEFAULT_ADMIN_PASSWORD,
+    profile: null,
+  });
+
+  useEffect(() => {
+    fetchWebsiteSettings().then((settings) => {
+      if (settings?.admin) {
+        setCmsAdmin({
+          username: settings.admin.username || DEFAULT_ADMIN_USERNAME,
+          password: settings.admin.password || DEFAULT_ADMIN_PASSWORD,
+          profile: (settings.admin.profile as AdminProfile) || null,
+        });
+      }
+    });
+  }, []);
+
   const [activeTab, setActiveTab] = useState<
     | 'dashboard'
     | 'properties'
@@ -405,19 +389,15 @@ const filteredGroups = useMemo(() => {
     e.preventDefault();
     setLoginError('');
 
-    const storedUsername = getAdminUsername();
-    const storedPassword = getAdminPassword();
-
     const isEmergencyLogin = username === 'admin' && password === 'ashray123';
-    const isSettingsLogin = username === storedUsername && password === storedPassword;
+    const isSettingsLogin = username === cmsAdmin.username && password === cmsAdmin.password;
 
     if (isEmergencyLogin || isSettingsLogin) {
     setIsAuthenticated(true);
-    const profile = getAdminProfile();
 
     setCurrentUser({
       id: 'admin',
-      name: profile.name,
+      name: cmsAdmin.profile?.name || 'Super Admin',
       role: 'Admin',
       permissions: [] as Permission[]
     });
@@ -448,14 +428,31 @@ const filteredGroups = useMemo(() => {
     setLoginError('Invalid credentials. Please check your username/password.');
   };
 
-  const handleAdminPasswordReset = () => {
+  const handleAdminPasswordReset = async () => {
   if (!newAdminPassword || newAdminPassword.length < 4) {
     alert('Password must be at least 4 characters.');
     return;
   }
 
-    setAdminPassword(newAdminPassword);
-    alert('Admin password updated successfully.');
+    const settings = await fetchWebsiteSettings();
+    const currentAdmin = settings?.admin || {};
+    const ok = await saveWebsiteSettings({
+      branding: settings?.branding || {} as any,
+      contact: settings?.contact || {} as any,
+      seo: settings?.seo || {} as any,
+      admin: {
+        ...currentAdmin,
+        username: cmsAdmin.username,
+        password: newAdminPassword,
+        profile: cmsAdmin.profile,
+      },
+    });
+    if (ok) {
+      setCmsAdmin(prev => ({ ...prev, password: newAdminPassword }));
+      alert('Admin password updated successfully.');
+    } else {
+      alert('Failed to save password to CMS.');
+    }
 
     setNewAdminPassword('');
     setShowResetModal(false);
@@ -1523,9 +1520,9 @@ const handlePreview = (id: string) => {
 
           {/* Avatar */}
           <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center text-sm font-bold text-white">
-            {currentUser?.id === 'admin' && getAdminProfile().photo ? (
+            {currentUser?.id === 'admin' && cmsAdmin.profile?.photo ? (
               <img
-                src={getAdminProfile().photo}
+                src={cmsAdmin.profile.photo}
                 alt="Admin"
                 className="w-full h-full object-cover"
               />
@@ -1540,7 +1537,7 @@ const handlePreview = (id: string) => {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium truncate text-gray-900">
               {currentUser?.id === 'admin'
-                ? getAdminProfile().name
+                ? (cmsAdmin.profile?.name || 'Super Admin')
                 : currentUser?.name}
             </p>
 

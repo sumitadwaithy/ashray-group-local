@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldAlert, Activity, Lock, X, Key, ShieldCheck, Loader2, Zap, Server, Users, Cpu, SignalHigh } from 'lucide-react';
+import { fetchWebsiteSettings } from '../../services/websiteCms';
 
 interface SystemSectionProps {
   data: {
@@ -7,12 +8,6 @@ interface SystemSectionProps {
   };
   onChange: (data: { maintenanceMode: boolean }) => void;
 }
-
-const ADMIN_PASSWORD_KEY = "ashray_admin_password";
-
-const getAdminPassword = (): string => {
-  return localStorage.getItem(ADMIN_PASSWORD_KEY) || "password";
-};
 
 const MetricBadge = ({ icon: Icon, label, value, colorClass }: any) => (
   <div className="flex flex-col space-y-2 p-4 bg-slate-50 border border-slate-100 rounded-2xl transition-all hover:bg-white hover:shadow-sm">
@@ -29,6 +24,14 @@ const SystemSection: React.FC<SystemSectionProps> = ({ data, onChange }) => {
   const [isVerifying, setIsVerifying] = useState(false);
   const [adminId, setAdminId] = useState('');
   const [masterToken, setMasterToken] = useState('');
+  const [cmsAdminPassword, setCmsAdminPassword] = useState("password");
+  useEffect(() => {
+    fetchWebsiteSettings().then((settings) => {
+      if (settings?.admin?.password) {
+        setCmsAdminPassword(settings.admin.password);
+      }
+    });
+  }, []);
   const [activeSessions, setActiveSessions] = useState<number>(1);
   const [latency, setLatency] = useState<number>(0);
 
@@ -113,7 +116,7 @@ if (!storedStart) {
 
   const handleConfirmActivation = () => {
 
-  if (adminId !== 'admin' || masterToken !== getAdminPassword()) {
+  if (adminId !== 'admin' || masterToken !== cmsAdminPassword) {
     alert("Invalid Admin Credentials");
     return;
   }

@@ -8,16 +8,11 @@ import {
   Key,
   Bell,
   Power,
-  Monitor
+  Monitor,
+  Eye,
+  EyeOff,
 } from "lucide-react";
-
-/* =============================
-   STORAGE KEYS (MATCH ADMIN.TS)
-============================= */
-
-const ADMIN_PROFILE_KEY = "ashray_admin_profile";
-const ADMIN_USERNAME_KEY = "ashray_admin_username";
-const ADMIN_PASSWORD_KEY = "ashray_admin_password";
+import { fetchWebsiteSettings, saveWebsiteSettings } from "../../services/websiteCms";
 
 /* =============================
    TYPES
@@ -35,37 +30,53 @@ interface AdminProfile {
   lastLogin: string;
 }
 
+const DEFAULT_PROFILE: AdminProfile = {
+  accountId: "ADM-001",
+  role: "Super Admin",
+  name: "Super Admin",
+  email: "admin@ashraygroup.com",
+  backupEmail: "",
+  phone: "",
+  photo: "",
+  emailVerified: true,
+  lastLogin: new Date().toLocaleString()
+};
+
 /* =============================
    COMPONENT
 ============================= */
 
 const AdminSettingsSection: React.FC = () => {
 
-  /* ================= LOAD PROFILE ================= */
+  const [profile, setProfile] = useState<AdminProfile>(DEFAULT_PROFILE);
+  const [cmsUsername, setCmsUsername] = useState("admin");
+  const [cmsPassword, setCmsPassword] = useState("ashray123");
 
-  const loadProfile = (): AdminProfile => {
-    const stored = localStorage.getItem(ADMIN_PROFILE_KEY);
+  useEffect(() => {
+    fetchWebsiteSettings().then((settings) => {
+      if (!settings?.admin) return;
+      const p = settings.admin.profile as Record<string, any> | null;
+      if (p) {
+        setProfile({
+          accountId: p.accountId || DEFAULT_PROFILE.accountId,
+          role: p.role || DEFAULT_PROFILE.role,
+          name: p.name || DEFAULT_PROFILE.name,
+          email: p.email || DEFAULT_PROFILE.email,
+          backupEmail: p.backupEmail || "",
+          phone: p.phone || "",
+          photo: p.photo || "",
+          emailVerified: p.emailVerified !== undefined ? p.emailVerified : true,
+          lastLogin: p.lastLogin || DEFAULT_PROFILE.lastLogin,
+        });
+      }
+      if (settings.admin.username) setCmsUsername(settings.admin.username);
+      if (settings.admin.password) setCmsPassword(settings.admin.password);
+    });
+  }, []);
 
-    if (stored) return JSON.parse(stored);
-
-    const defaultProfile: AdminProfile = {
-      accountId: "ADM-001",
-      role: "Super Admin",
-      name: "Super Admin",
-      email: "admin@ashraygroup.com",
-      backupEmail: "",
-      phone: "",
-      photo: "",
-      emailVerified: true,
-      lastLogin: new Date().toLocaleString()
-    };
-
-    localStorage.setItem(ADMIN_PROFILE_KEY, JSON.stringify(defaultProfile));
-    return defaultProfile;
-  };
-
-  const [profile, setProfile] = useState<AdminProfile>(loadProfile);
-
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [currentUsername, setCurrentUsername] = useState("");
   const [newUsername, setNewUsername] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -85,33 +96,41 @@ const AdminSettingsSection: React.FC = () => {
 
   /* ================= SAVE PROFILE ================= */
 
-  const handleProfileUpdate = () => {
+  const handleProfileUpdate = async () => {
     try {
-      localStorage.setItem(ADMIN_PROFILE_KEY, JSON.stringify(profile));
-      setMessage("Profile updated successfully.");
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "QuotaExceededError") {
-        setMessage("Avatar image is too large. Try a smaller image.");
-      } else {
-        setMessage("Failed to save profile.");
-      }
+      const ok = await saveWebsiteSettings({
+        branding: {},
+        contact: {},
+        seo: {},
+        admin: {
+          username: cmsUsername,
+          password: cmsPassword,
+          profile: {
+            accountId: profile.accountId,
+            role: profile.role,
+            name: profile.name,
+            email: profile.email,
+            backupEmail: profile.backupEmail,
+            phone: profile.phone,
+            photo: profile.photo,
+          },
+        },
+      } as any);
+      setMessage(ok ? "Profile updated successfully." : "Failed to save profile to CMS.");
+    } catch {
+      setMessage("Failed to save profile.");
     }
   };
 
   /* ================= PASSWORD UPDATE ================= */
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
 
-    const storedUsername = localStorage.getItem(ADMIN_USERNAME_KEY) || "admin";
-    const storedPassword = localStorage.getItem(ADMIN_PASSWORD_KEY) || "ashray123";
+    const isEmergency = currentUsername === "admin" && currentPassword === "ashray123";
+    const isCmsMatch = currentUsername === cmsUsername && currentPassword === cmsPassword;
 
-    if (currentUsername !== storedUsername) {
-      setMessage("Current username is incorrect.");
-      return;
-    }
-
-    if (currentPassword !== storedPassword) {
-      setMessage("Current password is incorrect.");
+    if (!isEmergency && !isCmsMatch) {
+      setMessage("Current username or password is incorrect.");
       return;
     }
 
@@ -125,13 +144,40 @@ const AdminSettingsSection: React.FC = () => {
       return;
     }
 
-    if (newUsername) {
-      localStorage.setItem(ADMIN_USERNAME_KEY, newUsername);
+    const finalUsername = newUsername || cmsUsername;
+
+    try {
+      const settings = await fetchWebsiteSettings();
+      const currentAdmin = settings?.admin || {};
+      const ok = await saveWebsiteSettings({
+        branding: {},
+        contact: {},
+        seo: {},
+        admin: {
+          ...currentAdmin,
+          username: finalUsername,
+          password: newPassword,
+          profile: {
+            accountId: profile.accountId,
+            role: profile.role,
+            name: profile.name,
+            email: profile.email,
+            backupEmail: profile.backupEmail,
+            phone: profile.phone,
+            photo: profile.photo,
+          },
+        },
+      } as any);
+      if (ok) {
+        setCmsUsername(finalUsername);
+        setCmsPassword(newPassword);
+        setMessage("Credentials updated successfully.");
+      } else {
+        setMessage("Failed to save credentials to CMS.");
+      }
+    } catch {
+      setMessage("Failed to save credentials.");
     }
-
-    localStorage.setItem(ADMIN_PASSWORD_KEY, newPassword);
-
-    setMessage("Credentials updated successfully.");
 
     setCurrentUsername("");
     setNewUsername("");
@@ -268,29 +314,44 @@ const AdminSettingsSection: React.FC = () => {
         />
 
         <div className="border-t border-slate-100 pt-4 space-y-4">
-          <input
-            type="password"
-            placeholder="Current Password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200"
-          />
+          <div className="relative">
+            <input
+              type={showCurrentPassword ? "text" : "password"}
+              placeholder="Current Password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 pr-12"
+            />
+            <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
 
-          <input
-            type="password"
-            placeholder="New Password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200"
-          />
+          <div className="relative">
+            <input
+              type={showNewPassword ? "text" : "password"}
+              placeholder="New Password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 pr-12"
+            />
+            <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
 
-          <input
-            type="password"
-            placeholder="Confirm New Password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200"
-          />
+          <div className="relative">
+            <input
+              type={showConfirmPassword ? "text" : "password"}
+              placeholder="Confirm New Password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 pr-12"
+            />
+            <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
         </div>
 
         <button

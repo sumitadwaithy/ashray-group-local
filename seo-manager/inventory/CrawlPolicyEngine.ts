@@ -19,12 +19,12 @@ const EXCLUSION_RULES: ExclusionRule[] = [
   { pattern: /^\/private(\/|$)/, reason: 'Private route — not public' },
   { pattern: /^\/internal(\/|$)/, reason: 'Internal route — not public' },
   { pattern: /^\/_(\/|$)/, reason: 'Underscore-prefixed internal route' },
+  { pattern: /^\/search(\/|$)/, reason: 'Search page — dynamic query results, not crawlable' },
 ];
 
 const PUBLIC_PAGES: Record<string, string> = {
   '/': 'Home page',
   '/properties': 'Property listing',
-  '/search': 'Global site search',
   '/blog': 'Blog listing',
   '/agents': 'Agents page',
   '/contact': 'Contact page',

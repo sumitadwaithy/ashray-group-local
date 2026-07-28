@@ -221,7 +221,7 @@ const Navbar: React.FC = () => {
       </div>
 
       {blogs
-        .filter(b => !b.pageType)
+        .filter(b => !b.pageType && !b.trashedAt && !b.deleted)
         .slice(0, 5)
         .map(b => (
           <button

@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { storage } from "./services/storage";
 import { fetchWebsiteSettings } from "./services/websiteCms";
 
 const ASHRAY_LOGO = '/logo.png';
@@ -96,32 +95,11 @@ const BrandingContext = createContext<BrandingContextType>({
 
 export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
-  const [branding, setBranding] = useState<BrandingData>(() => {
-    const stored = storage.get<any>("site_settings");
-    return {
-      ...defaultBranding,
-      ...stored?.branding,
-      primaryLogoLight: ASHRAY_LOGO,
-      primaryLogoDark: ASHRAY_LOGO,
-      favicon: ASHRAY_LOGO,
-    };
-  });
+  const [branding, setBranding] = useState<BrandingData>(defaultBranding);
 
-  const [contact, setContact] = useState<ContactData>(() => {
-    const stored = storage.get<any>("site_settings");
-    return stored?.contact || defaultContact;
-  });
+  const [contact, setContact] = useState<ContactData>(defaultContact);
 
-  const [seo, setSeo] = useState<SeoSettings>(() => {
-    const stored = storage.get<any>("site_settings");
-    // Remove a credential saved by older frontend-only versions. A private key
-    // must never remain in browser storage.
-    const { googleApiCredentials: legacyCredentials, ...safeSeo } = stored?.seo || {};
-    if (legacyCredentials) {
-      storage.set("site_settings", { ...stored, seo: safeSeo });
-    }
-    return { ...defaultSeo, ...safeSeo };
-  });
+  const [seo, setSeo] = useState<SeoSettings>(defaultSeo);
 
   useEffect(() => {
     let mounted = true;
@@ -142,11 +120,6 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setBranding(nextBranding);
       setContact(nextContact);
       setSeo(nextSeo);
-      storage.set("site_settings", {
-        branding: nextBranding,
-        contact: nextContact,
-        seo: nextSeo,
-      });
     });
 
     return () => {
@@ -180,41 +153,16 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       favicon: ASHRAY_LOGO,
     };
     setBranding(updated);
-
-    const fullSettings = storage.get<any>("site_settings") || {};
-
-    storage.set("site_settings", {
-      ...fullSettings,
-      branding: updated
-    });
-
   };
 
   const updateContact = (data: Partial<ContactData>) => {
     const updated = { ...contact, ...data };
     setContact(updated);
-
-    const fullSettings = storage.get<any>("site_settings") || {};
-
-    storage.set("site_settings", {
-      ...fullSettings,
-      contact: updated
-    });
-
   };
 
   const updateSeoSettings = (data: Partial<SeoSettings>) => {
     const updated = { ...seo, ...data };
     setSeo(updated);
-
-    const fullSettings = storage.get<any>("site_settings") || {};
-
-    const { googleApiCredentials: _legacyCredentials, ...safeSeo } = fullSettings.seo || {};
-    storage.set("site_settings", {
-      ...fullSettings,
-      seo: { ...safeSeo, ...updated }
-    });
-
   };
 
   /* =========================

@@ -8,7 +8,7 @@ import { UrlValidator } from './validator/UrlValidator';
 import { WebsiteHealthEngine } from './health/WebsiteHealthEngine';
 import { ReportEngine } from './reports/ReportEngine';
 import { ReportExport } from './reports/ReportExport';
-import { savePersistedSeoValidation, getPersistedSeoValidation, savePersistedValidationReport, getPersistedValidationReport } from './services/seoValidationStore';
+import { savePersistedSeoValidation, getPersistedSeoValidation, savePersistedValidationReport, getPersistedValidationReport, syncSeoValidationsToCms, loadSeoValidationsFromCms } from './services/seoValidationStore';
 import { validateUrlWithPlaywright } from './engine/validatorApi';
 import { buildPublicUrl } from './engine/publicUrl';
 import { compareSeoWithFallback, extractRenderedSeoFromHtml, calculateSeoStatusAndScore, buildIssueExplanations, validatorResponseToRenderedSeo } from "./engine/seoValidator";
@@ -44,6 +44,7 @@ const SEOManager: React.FC = () => {
 
 
   useEffect(() => {
+    loadSeoValidationsFromCms().catch(() => {});
     fetchSeoReport()
       .then(r => { setGoogleReport(r); setApiConnected(true); })
       .catch(() => { setGoogleReport(null); setApiConnected(false); });
@@ -64,6 +65,7 @@ const SEOManager: React.FC = () => {
     if (items.length === 0) return;
     setHealthLoading(true);
     setHealthError(null);
+    const start = performance.now();
     try {
       const healthEngine = new WebsiteHealthEngine();
       const report = healthEngine.analyzeContentItems(items);
@@ -76,6 +78,10 @@ const SEOManager: React.FC = () => {
       const msg = e instanceof Error ? e.message : 'Unknown error';
       setHealthError(msg);
       pushLog('Health analysis failed: ' + msg, 'error');
+    }
+    const elapsed = performance.now() - start;
+    if (elapsed < 400) {
+      await new Promise(r => setTimeout(r, 400 - elapsed));
     }
     setHealthLoading(false);
   }, [items]);
@@ -217,6 +223,7 @@ const SEOManager: React.FC = () => {
       savePersistedSeoValidation(item.id, persistedValidation);
       savePersistedValidationReport(item.id, validationReport);
       savePersistedValidationReport(item.url, validationReport);
+      syncSeoValidationsToCms().catch(() => {});
 
       if (contentType === 'blog' || contentType === 'legal') {
         if (contentId) {
@@ -327,6 +334,7 @@ const SEOManager: React.FC = () => {
         savePersistedValidationReport(targetItem.url, report);
         savePersistedValidationReport(itemId, report);
       }
+      syncSeoValidationsToCms().catch(() => {});
 
       if (targetItem.contentType === 'blog' || targetItem.contentType === 'legal') {
         if (targetItem.contentId) {
@@ -382,6 +390,18 @@ const SEOManager: React.FC = () => {
     pushLog(`Keywords updated for ${itemId} — new score calculated`, 'success');
   }, []);
 
+  const handleRemoveInventoryItem = useCallback((item: ContentItem) => {
+    setItems(prev => prev.filter(existing => existing.id !== item.id));
+    if (item.url) {
+      savePersistedSeoValidation(item.url, {} as any);
+      savePersistedValidationReport(item.url, {} as any);
+    }
+    savePersistedSeoValidation(item.id, {} as any);
+    savePersistedValidationReport(item.id, {} as any);
+    syncSeoValidationsToCms().catch(() => {});
+    pushLog(`Removed "${item.title}" from inventory`, 'info');
+  }, []);
+
   const handleRunTest = useCallback(async () => {
     setIsTestRunning(true);
     setTestNotification(null);
@@ -420,7 +440,26 @@ const SEOManager: React.FC = () => {
       return;
     }
 
-    const contentItems: ContentItem[] = siteInventory.pages.map(sp => {
+    const validBlogUrls = new Set(blogs.filter(b => !b.trashedAt && !b.deleted).flatMap(b => {
+      const urls: string[] = [];
+      if (b.slug) urls.push(`/blog/${b.slug}`);
+      if (b.publicUrl) {
+        try { urls.push(new URL(b.publicUrl).pathname.replace(/\/$/, '')); } catch { urls.push(b.publicUrl.replace(/\/$/, '')); }
+      }
+      if (b.pageType) urls.push(`/${b.pageType}`);
+      return urls;
+    }));
+    const validPropertyUrls = new Set(properties.flatMap(p => {
+      const urls: string[] = [];
+      if (p.seo?.slug) urls.push(`/property/${p.seo.slug}`);
+      if (p.publicUrl) {
+        try { urls.push(new URL(p.publicUrl).pathname.replace(/\/$/, '')); } catch { urls.push(p.publicUrl.replace(/\/$/, '')); }
+      }
+      return urls;
+    }));
+
+    const contentItems: ContentItem[] = siteInventory.pages
+      .map(sp => {
       const snap = snapshotDetailsMap.get(sp.id) || snapshotDetailsMap.get(sp.url);
       const isCmsPage = sp.id.startsWith('cms:');
       const contentId = isCmsPage ? sp.id.split(':').slice(2).join(':') : undefined;
@@ -686,6 +725,7 @@ const SEOManager: React.FC = () => {
           isAutoFetching={isAutoFetching}
           inventoryCategories={inventoryCategories}
           onRefreshItem={handleRefreshInventoryItem}
+          onRemoveItem={handleRemoveInventoryItem}
           onUpdateKeywords={handleUpdateKeywords}
           onSaveSeoSettings={handleSaveSeoSettings}
           onValidateComplete={handleValidateComplete}

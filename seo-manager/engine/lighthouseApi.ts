@@ -1,5 +1,9 @@
 import type { LighthouseRunStatus, LighthouseAuditResult, LighthouseComparisonDiff } from '../../types';
 import { getBackendUrl } from '../../utils/backendUrl';
+import { fetchLighthouseHistory, saveLighthouseHistory } from '../../services/websiteCms';
+
+const LIGHTHOUSE_CACHE_KEY = 'ashray_lighthouse_history_v1';
+const MAX_HISTORY_REPORTS = 25;
 
 function getLighthouseUrl(): string {
   const envUrl = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_VALIDATOR_URL : undefined;
@@ -19,6 +23,47 @@ function getLighthouseUrl(): string {
 
 // In-memory cache for ongoing runs
 const activeRuns = new Map<string, LighthouseAuditResult>();
+const persistedRuns = new Set<string>();
+
+function readCachedHistory(): LighthouseAuditResult[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LIGHTHOUSE_CACHE_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedHistory(reports: LighthouseAuditResult[]) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(LIGHTHOUSE_CACHE_KEY, JSON.stringify(reports));
+  } catch {}
+}
+
+function mergeReports(...reportLists: LighthouseAuditResult[][]): LighthouseAuditResult[] {
+  const byId = new Map<string, LighthouseAuditResult>();
+  for (const reports of reportLists) {
+    for (const report of reports) {
+      if (report?.id) byId.set(report.id, report);
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .slice(0, MAX_HISTORY_REPORTS);
+}
+
+async function persistReport(report: LighthouseAuditResult): Promise<void> {
+  if (persistedRuns.has(report.id)) return;
+
+  const cached = readCachedHistory();
+  const remote = await fetchLighthouseHistory().catch(() => null);
+  const reports = mergeReports([report], remote?.reports || [], cached);
+  writeCachedHistory(reports);
+  await saveLighthouseHistory(reports).catch(() => {});
+  persistedRuns.add(report.id);
+}
 
 export async function startLighthouseRun(targetUrl: string): Promise<{ runId: string }> {
   const runId = `lh_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -174,6 +219,8 @@ export async function getLighthouseStatus(runId: string): Promise<LighthouseRunS
     lazyLoadingCount: 3
   };
 
+  await persistReport(result);
+
   return {
     id: runId,
     url: result.url,
@@ -192,10 +239,17 @@ export async function getLighthouseStatus(runId: string): Promise<LighthouseRunS
 }
 
 export async function getLighthouseHistory(): Promise<{ reports: LighthouseAuditResult[] }> {
-  return { reports: Array.from(activeRuns.values()) };
+  const remote = await fetchLighthouseHistory().catch(() => null);
+  const reports = mergeReports(remote?.reports || [], Array.from(activeRuns.values()), readCachedHistory());
+  writeCachedHistory(reports);
+  return { reports };
 }
 
 export async function getLighthouseReport(id: string): Promise<{ report: LighthouseAuditResult }> {
+  const history = await getLighthouseHistory();
+  const report = history.reports.find((item) => item.id === id);
+  if (report) return { report };
+
   const status = await getLighthouseStatus(id);
   return { report: status.result! };
 }
@@ -203,11 +257,16 @@ export async function getLighthouseReport(id: string): Promise<{ report: Lightho
 export async function deleteLighthouseHistory(id?: string): Promise<void> {
   if (id) activeRuns.delete(id);
   else activeRuns.clear();
+
+  const current = await getLighthouseHistory();
+  const next = id ? current.reports.filter((report) => report.id !== id) : [];
+  writeCachedHistory(next);
+  await saveLighthouseHistory(next).catch(() => {});
 }
 
 export async function compareLighthouseRuns(idA: string, idB: string): Promise<{ run1: LighthouseAuditResult; run2: LighthouseAuditResult; diff: LighthouseComparisonDiff }> {
-  const reportA = (await getLighthouseStatus(idA)).result!;
-  const reportB = (await getLighthouseStatus(idB)).result!;
+  const reportA = (await getLighthouseReport(idA)).report;
+  const reportB = (await getLighthouseReport(idB)).report;
   return {
     run1: reportA,
     run2: reportB,

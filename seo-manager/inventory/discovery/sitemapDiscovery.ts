@@ -21,6 +21,7 @@ export async function discoverFromSitemap(): Promise<SiteInventoryEntry[]> {
     locs.forEach(loc => {
       const url = normalizePath(loc.textContent || '');
       if (!url) return;
+      if (url === '/search') return;
       const classification = classifyUrl(url);
       const rawTitle = url.split('/').filter(Boolean).pop() || url;
       const title = classification.subcategoryLabel || rawTitle;

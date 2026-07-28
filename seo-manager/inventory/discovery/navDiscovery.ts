@@ -11,7 +11,6 @@ interface NavLink {
 const NAV_LINKS: NavLink[] = [
   { path: '/', title: 'Home', source: 'navigation' },
   { path: '/properties', title: 'Properties', source: 'navigation' },
-  { path: '/search', title: 'Global Search', source: 'navigation' },
   { path: '/blog', title: 'Blog', source: 'navigation' },
   { path: '/agents', title: 'Agents', source: 'navigation' },
   { path: '/contact', title: 'Contact', source: 'navigation' },
@@ -19,7 +18,6 @@ const NAV_LINKS: NavLink[] = [
   { path: '/admin', title: 'Admin Panel', source: 'navigation' },
   { path: '/', title: 'Home', source: 'footer' },
   { path: '/properties', title: 'Properties', source: 'footer' },
-  { path: '/search', title: 'Global Search', source: 'footer' },
   { path: '/agents', title: 'Agents', source: 'footer' },
   { path: '/contact', title: 'Contact', source: 'footer' },
   { path: '/client-login', title: 'Client Login', source: 'footer' },

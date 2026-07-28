@@ -1,4 +1,5 @@
 import { PersistedSeoValidation, PersistedValidationReport } from '../../types';
+import { fetchSeoValidations, saveSeoValidations } from '../../services/websiteCms';
 
 const STORAGE_KEY = 'ashray_seo_validations';
 const REPORTS_STORAGE_KEY = 'ashray_seo_validation_reports';
@@ -84,5 +85,52 @@ export function getPersistedValidationReport(key: string): PersistedValidationRe
     return store[rawKey] || store[normKey] || null;
   } catch {
     return null;
+  }
+}
+
+export async function syncSeoValidationsToCms(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    const validations = getStore<PersistedSeoValidation>(STORAGE_KEY);
+    const reports = getStore<PersistedValidationReport>(REPORTS_STORAGE_KEY);
+    await saveSeoValidations({ validations, reports });
+  } catch (e) {
+    console.error('Failed to sync SEO validations to CMS:', e);
+  }
+}
+
+export async function loadSeoValidationsFromCms(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    const cmsData = await fetchSeoValidations();
+    if (!cmsData) return;
+
+    const validationsStore = getStore<PersistedSeoValidation>(STORAGE_KEY);
+    const reportsStore = getStore<PersistedValidationReport>(REPORTS_STORAGE_KEY);
+    let changed = false;
+
+    if (cmsData.validations) {
+      for (const [key, val] of Object.entries(cmsData.validations)) {
+        if (!validationsStore[key]) {
+          validationsStore[key] = val as PersistedSeoValidation;
+          changed = true;
+        }
+      }
+    }
+    if (cmsData.reports) {
+      for (const [key, val] of Object.entries(cmsData.reports)) {
+        if (!reportsStore[key]) {
+          reportsStore[key] = val as PersistedValidationReport;
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(validationsStore));
+      localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(reportsStore));
+    }
+  } catch (e) {
+    console.error('Failed to load SEO validations from CMS:', e);
   }
 }

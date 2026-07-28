@@ -32,10 +32,19 @@ export function getSeoSourceForContentItem(
   blogs: BlogPost[],
   properties: Property[]
 ): SeoSourceRecord | null {
+  const itemPath = (() => {
+    try {
+      return new URL(item.url, 'https://ashraygroup.in').pathname.replace(/\/$/, '') || '/';
+    } catch {
+      return (item.url.startsWith('/') ? item.url : `/${item.url}`).replace(/\/$/, '') || '/';
+    }
+  })();
+
   const blog = blogs.find(b =>
     b.id === item.contentId ||
     item.id.includes(b.id) ||
-    item.url.includes(b.slug)
+    item.url.includes(b.slug) ||
+    Boolean(b.pageType && itemPath === `/${b.pageType}`)
   );
   if (blog) {
     return {
@@ -55,9 +64,9 @@ export function getSeoSourceForContentItem(
         twitterDescription: blog.seo?.twitterDescription,
         twitterImage: blog.seo?.twitterImage || blog.featuredImage || undefined,
         robots: blog.seo?.robots,
-        canonical: blog.seo?.canonicalUrl,
-        keywords: blog.seo?.focusKeywords ?? undefined,
-        structuredData: blog.seo?.structuredData ?? undefined,
+        canonical: blog.seo?.canonicalUrl || (blog.seo as any)?.canonical,
+        keywords: blog.seo?.focusKeywords ?? (blog.seo as any)?.keywords ?? undefined,
+        structuredData: blog.seo?.structuredData ?? (blog.seo as any)?.schema ?? undefined,
       },
       content: blog.content,
       publishDate: blog.publishDate,

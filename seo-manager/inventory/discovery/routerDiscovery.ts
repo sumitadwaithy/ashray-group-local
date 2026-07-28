@@ -5,7 +5,6 @@ import { classifyUrl } from '../../taxonomy/PageClassifier';
 const ROUTER_PATHS = [
   { path: '/', title: 'Home' },
   { path: '/properties', title: 'Properties' },
-  { path: '/search', title: 'Global Search' },
   { path: '/blog', title: 'Blog' },
   { path: '/agents', title: 'Agents' },
   { path: '/contact', title: 'Contact' },

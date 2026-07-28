@@ -24,6 +24,11 @@ $resource = $_GET['resource'] ?? '';
 $files = [
     'settings' => dirname(__DIR__) . '/cms/settings.json',
     'blogs' => dirname(__DIR__) . '/cms/blogs.json',
+    'properties' => dirname(__DIR__) . '/cms/properties.json',
+    'lighthouse' => dirname(__DIR__) . '/cms/lighthouse.json',
+    'leads' => dirname(__DIR__) . '/cms/leads.json',
+    'agents' => dirname(__DIR__) . '/cms/agents.json',
+    'seo-validations' => dirname(__DIR__) . '/cms/seo-validations.json',
 ];
 
 if (!isset($files[$resource])) {
@@ -38,7 +43,14 @@ if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
 }
 
 function defaultData(string $resource) {
-    if ($resource === 'blogs') return [];
+    if ($resource === 'blogs' || $resource === 'properties' || $resource === 'leads' || $resource === 'agents') return [];
+    if ($resource === 'seo-validations') return ['validations' => [], 'reports' => []];
+    if ($resource === 'lighthouse') {
+        return [
+            'reports' => [],
+            'updatedAt' => gmdate(DATE_ATOM),
+        ];
+    }
 
     return [
         'branding' => [
@@ -64,6 +76,12 @@ function defaultData(string $resource) {
             'googleAnalyticsPropertyId' => '',
             'googleSearchConsoleProperty' => '',
         ],
+        'admin' => [
+            'profile' => null,
+            'username' => 'admin',
+            'password' => 'ashray123',
+        ],
+        'backendUrl' => '',
     ];
 }
 
@@ -75,6 +93,11 @@ function readData(string $file, string $resource) {
 
     $data = json_decode($raw, true);
     return json_last_error() === JSON_ERROR_NONE ? $data : defaultData($resource);
+}
+
+function isListArray(array $value): bool {
+    if ($value === []) return true;
+    return array_keys($value) === range(0, count($value) - 1);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -91,8 +114,21 @@ if (json_last_error() !== JSON_ERROR_NONE) {
     fail('Invalid JSON payload.');
 }
 
-if ($resource === 'blogs' && !is_array($data)) {
-    fail('Blogs payload must be an array.');
+if (($resource === 'blogs' || $resource === 'properties' || $resource === 'leads' || $resource === 'agents') && !is_array($data)) {
+    fail(ucfirst($resource) . ' payload must be an array.');
+}
+
+if ($resource === 'lighthouse') {
+    if (isListArray($data)) {
+        $data = [
+            'reports' => $data,
+            'updatedAt' => gmdate(DATE_ATOM),
+        ];
+    }
+    if (!isset($data['reports']) || !is_array($data['reports'])) {
+        fail('Lighthouse payload must include a reports array.');
+    }
+    $data['updatedAt'] = $data['updatedAt'] ?? gmdate(DATE_ATOM);
 }
 
 if ($resource === 'settings') {
@@ -101,6 +137,8 @@ if ($resource === 'settings') {
         'branding' => array_merge($current['branding'] ?? [], $data['branding'] ?? []),
         'contact' => array_merge($current['contact'] ?? [], $data['contact'] ?? []),
         'seo' => array_merge($current['seo'] ?? [], $data['seo'] ?? []),
+        'admin' => array_merge($current['admin'] ?? [], $data['admin'] ?? []),
+        'backendUrl' => $data['backendUrl'] ?? $current['backendUrl'] ?? '',
         'updatedAt' => $data['updatedAt'] ?? gmdate(DATE_ATOM),
     ];
 }

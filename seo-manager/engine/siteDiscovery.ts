@@ -20,7 +20,6 @@ const BASE =
 const ROUTER_PATHS: { path: string; title: string }[] = [
   { path: "/", title: "Home" },
   { path: "/properties", title: "Properties" },
-  { path: "/search", title: "Global Search" },
   { path: "/blog", title: "Blog" },
   { path: "/agents", title: "Agents" },
   { path: "/contact", title: "Contact" },
@@ -35,7 +34,6 @@ const ROUTER_PATHS: { path: string; title: string }[] = [
 const NAV_LINKS: { path: string; title: string; source: 'navigation' | 'footer' }[] = [
   { path: "/", title: "Home", source: "navigation" },
   { path: "/properties", title: "Properties", source: "navigation" },
-  { path: "/search", title: "Global Search", source: "navigation" },
   { path: "/blog", title: "Blog", source: "navigation" },
   { path: "/agents", title: "Agents", source: "navigation" },
   { path: "/contact", title: "Contact", source: "navigation" },
@@ -46,7 +44,6 @@ const NAV_LINKS: { path: string; title: string; source: 'navigation' | 'footer' 
 const FOOTER_LINKS: { path: string; title: string }[] = [
   { path: "/", title: "Home" },
   { path: "/properties", title: "Properties" },
-  { path: "/search", title: "Global Search" },
   { path: "/agents", title: "Agents" },
   { path: "/contact", title: "Contact" },
   { path: "/client-login", title: "Client Login" },
@@ -120,6 +117,7 @@ function discoverFromCms(properties: Property[], blogs: BlogPost[]): SitePage[] 
   }
 
   for (const b of blogs) {
+    if (b.trashedAt || b.deleted) continue;
     const isLegal = !!b.pageType;
     const url = b.publicUrl || (isLegal ? `/${b.pageType}` : `/blog/${b.slug}`);
     const classification = classifyUrl(`${BASE}${url}`);
@@ -179,6 +177,7 @@ async function discoverFromSitemap(): Promise<SitePage[]> {
     locs.forEach((loc) => {
       const url = normalizePath(loc.textContent || "");
       if (!url) return;
+      if (url === "/search") return;
       const classification = classifyUrl(url);
       pages.push({
         id: `sitemap:${url}`,
@@ -250,7 +249,20 @@ export async function buildSiteInventory(
 
   await appInventory.build(properties, blogs);
 
-  const publicPages = appInventory.getPublicEntries().map(e => ({
+  const validCmsUrls = new Set<string>();
+  for (const p of properties) {
+    validCmsUrls.add(normalizePath(p.publicUrl || `/property/${p.seo?.slug || p.id}`));
+  }
+  for (const b of blogs) {
+    if (b.trashedAt || b.deleted) continue;
+    validCmsUrls.add(normalizePath(b.publicUrl || (b.pageType ? `/${b.pageType}` : `/blog/${b.slug}`)));
+  }
+
+  const cmsCategories = new Set(['blog', 'property', 'legal']);
+
+  const publicPages = appInventory.getPublicEntries()
+    .filter(e => !cmsCategories.has(e.categoryId) || validCmsUrls.has(e.url))
+    .map(e => ({
     id: e.id,
     url: e.url,
     title: e.title,

@@ -495,52 +495,7 @@ export const PROPERTIES: Property[] = [
   )
 ];
 
-export const AGENTS: Agent[] = [
-  {
-    id: 'a1',
-    name: 'Sarah Jenkins',
-    photo: 'https://picsum.photos/200/200?random=20',
-    email: 'sarah.j@ashray.com',
-    phone: '+91 98765 43210',
-    experience: '8 Years',
-    listings: ['p1', 'p3'],
-    whatsapp: '919876543210',
-    role: 'Senior Agent',
-    status: 'Active',
-    territory: 'South Nagpur (Besa, Beltarodi)',
-    performance: {
-      leadsHandled: 142,
-      siteVisits: 85,
-      closures: 12,
-      rating: 4.8
-    },
-    permissions: DEFAULT_ROLE_PERMISSIONS['Senior Agent'],
-    username: 'sarah',
-    password: 'password'
-  },
-  {
-    id: 'a2',
-    name: 'Michael Chen',
-    photo: 'https://picsum.photos/200/200?random=21',
-    email: 'michael.c@ashray.com',
-    phone: '+91 98765 12345',
-    experience: '12 Years',
-    listings: ['p2', 'p5'],
-    whatsapp: '919876512345',
-    role: 'Manager',
-    status: 'Active',
-    territory: 'Wardha Road / Mihan',
-    performance: {
-      leadsHandled: 210,
-      siteVisits: 50,
-      closures: 28,
-      rating: 4.9
-    },
-    permissions: DEFAULT_ROLE_PERMISSIONS['Manager'],
-    username: 'michael',
-    password: 'password'
-  }
-];
+export const AGENTS: Agent[] = [];
 
 // Mock Payments
 // 1. Fully Paid Example

@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useData, resolveBackendUrl } from '../contexts/DataContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { 
@@ -8,7 +8,7 @@ import {
 import { InvestorProfile } from '../components/InvestorProfile';
 import { ClientProfile } from '../components/ClientProfile';
 
-const PORTAL_CACHE_KEY = 'ashray_portal_login_cache_v1';
+const AUTH_CACHE_KEY = 'ashray_client_auth';
 
 const toBase64 = (buffer: ArrayBuffer) =>
   btoa(String.fromCharCode(...Array.from(new Uint8Array(buffer))));
@@ -22,36 +22,41 @@ const credentialHash = async (username: string, password: string) => {
   return btoa(normalized);
 };
 
-const readPortalCache = () => {
-  try {
-    const raw = localStorage.getItem(PORTAL_CACHE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-};
-
-const writePortalCache = (username: string, hash: string, payload: any) => {
-  try {
-    const cache = readPortalCache();
-    cache[username.trim().toLowerCase()] = {
-      hash,
-      role: payload.role,
-      data: payload.data,
-      cachedAt: new Date().toISOString(),
-    };
-    localStorage.setItem(PORTAL_CACHE_KEY, JSON.stringify(cache));
-  } catch {}
-};
-
 const ClientPortal: React.FC = () => {
   const { clients, investors, referrals, addReferral, addDoc, docs, marketUpdates, pullFromCloud } = useData();
   const { t } = useLanguage();
   
   // Auth State
-  const [currentClientId, setCurrentClientId] = useState<string | null>(null);
-  const [authPayload, setAuthPayload] = useState<any>(null);
-  const [role, setRole] = useState<'client' | 'investor' | null>(null);
+  const [currentClientId, setCurrentClientId] = useState<string | null>(() => {
+    try {
+      const cached = localStorage.getItem(AUTH_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return parsed.currentClientId || null;
+      }
+    } catch {}
+    return null;
+  });
+  const [authPayload, setAuthPayload] = useState<any>(() => {
+    try {
+      const cached = localStorage.getItem(AUTH_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return parsed.authPayload || null;
+      }
+    } catch {}
+    return null;
+  });
+  const [role, setRole] = useState<'client' | 'investor' | null>(() => {
+    try {
+      const cached = localStorage.getItem(AUTH_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return parsed.role || null;
+      }
+    } catch {}
+    return null;
+  });
   
   const currentUser = useMemo(() => {
     const localClient = clients.find(c => c.id === currentClientId);
@@ -75,7 +80,7 @@ const ClientPortal: React.FC = () => {
     setRole(null);
     setUsername(''); 
     setPassword(''); 
-    try { localStorage.removeItem('ashray_portal_login_cache_v1'); } catch {}
+    try { localStorage.removeItem(AUTH_CACHE_KEY); } catch {}
   };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
@@ -87,33 +92,6 @@ const ClientPortal: React.FC = () => {
       const backendUrl = await resolveBackendUrl();
       const loginUsername = username.trim();
       if (!backendUrl) { setError('No backend URL configured.'); setLoading(false); return; }
-      const hash = await credentialHash(username, password);
-      const cached = readPortalCache()[username.trim().toLowerCase()];
-      if (cached?.hash === hash && cached?.data?.id) {
-        setRole(cached.role);
-        setAuthPayload(cached.data);
-        setCurrentClientId(cached.data.id);
-        setLoading(false);
-
-        fetch(`${backendUrl}/api/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: loginUsername, password })
-        })
-          .then(async response => {
-            if (!response.ok) return null;
-            return response.json();
-          })
-          .then(result => {
-            if (!result?.data?.id) return;
-            writePortalCache(username, hash, result);
-            setRole(result.role);
-            setAuthPayload(result.data);
-            setCurrentClientId(result.data.id);
-          })
-          .catch(() => {});
-        return;
-      }
 
       const response = await fetch(`${backendUrl}/api/auth/login`, {
         method: 'POST',
@@ -129,7 +107,14 @@ const ClientPortal: React.FC = () => {
         setRole(result.role);
         setAuthPayload(result.data);
         setCurrentClientId(result.data.id);
-        writePortalCache(username, hash, result);
+
+        try {
+          localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({
+            currentClientId: result.data.id,
+            authPayload: result.data,
+            role: result.role,
+          }));
+        } catch {}
 
         // Refresh shared website metadata after first successful backend login.
         pullFromCloud().catch(() => {});

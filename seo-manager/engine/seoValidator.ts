@@ -97,7 +97,12 @@ function extractCmsSeoFields(
 
   const metaTitle = seo?.metaTitle || pageTitle;
   const metaDescription = seo?.metaDescription || pageExcerpt || `${pageTitle} - Ashray Group`;
-  const canonicalUrl = seo?.canonicalUrl || defaultUrl;
+  const rawCanonical = seo?.canonicalUrl || (seo as any)?.canonical;
+  const canonicalUrl = rawCanonical
+    ? String(rawCanonical).startsWith('http')
+      ? String(rawCanonical)
+      : buildPublicUrl(String(rawCanonical).startsWith('/') ? String(rawCanonical) : `/${rawCanonical}`)
+    : defaultUrl;
   const robots = seo?.robots || 'index, follow';
 
   const rawFocus = (seo as any)?.focusKeywords || (seo as any)?.keywords;
@@ -415,17 +420,25 @@ function normalizeUrl(value: string): string {
 
 export function extractRenderedSeoFromHtml(html: string, url: string): RenderedSeoData {
   let doc: Document;
-  if (html && html.trim()) {
+  const isChallenge = html && (html.includes('Checking your browser') || html.includes('Just a moment') || html.includes('Cloudflare'));
+  
+  if (html && html.trim() && !isChallenge) {
     const parser = new DOMParser();
     doc = parser.parseFromString(html, 'text/html');
   } else if (typeof document !== 'undefined') {
     doc = document;
   } else {
     const parser = new DOMParser();
-    doc = parser.parseFromString('', 'text/html');
+    doc = parser.parseFromString(html || '', 'text/html');
   }
 
   let title = doc.querySelector('title')?.textContent || '';
+  if (title.includes('Checking your browser') || title.includes('Just a moment')) {
+    if (typeof document !== 'undefined') {
+      doc = document;
+      title = doc.querySelector('title')?.textContent || '';
+    }
+  }
   let metaDescription = doc.querySelector('meta[name="description"]')?.getAttribute('content') || '';
   let canonicalUrl = doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || '';
   let ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content') || '';
@@ -621,7 +634,9 @@ export function validatorResponseToRenderedSeo(data: any): RenderedSeoData {
     } catch {}
   }
 
-  if (!seo) {
+  const isChallenge = seo?.title && (seo.title.includes('Checking your browser') || seo.title.includes('Just a moment'));
+
+  if (!seo || isChallenge) {
     if (fromHtml) return fromHtml;
     return {
       title: '', metaDescription: '', canonicalUrl: '', ogTitle: '', ogDescription: '',

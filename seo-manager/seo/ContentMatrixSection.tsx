@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { ContentItem, BlogPost, Property } from "../../types";
 import {
@@ -26,7 +26,8 @@ import {
   PenLine,
   FileSearch,
   ListChecks,
-  BugPlay
+  BugPlay,
+  Trash2
 } from "lucide-react";
 import SeoSettingsModal from "./SeoSettingsModal";
 import ValidateSeoModal from "./ValidateSeoModal";
@@ -41,6 +42,7 @@ interface Props {
   isAutoFetching: boolean;
   inventoryCategories?: { id: string; label: string; count: number }[];
   onRefreshItem?: (item: ContentItem) => Promise<void> | void;
+  onRemoveItem?: (item: ContentItem) => void;
   onUpdateKeywords?: (itemId: string, keywords: string[]) => void;
   onSaveSeoSettings?: (contentId: string, contentType: string, seo: Record<string, any>) => void;
   onValidateComplete?: (itemId: string, payload: { status: string; score: number; validation: any }) => void;
@@ -211,10 +213,11 @@ const ActionsDropdown: React.FC<{
   buttonRect: DOMRect | null;
   onAutoFetch: () => void;
   onRefreshItem?: (item: ContentItem) => Promise<void> | void;
+  onRemoveItem?: (item: ContentItem) => void;
   onOpenSeoSettings?: (item: ContentItem) => void;
   onValidateSeo?: (item: ContentItem) => void;
   onShowDetails?: (item: ContentItem) => void;
-}> = ({ item, onClose, buttonRect, onAutoFetch, onRefreshItem, onOpenSeoSettings, onValidateSeo, onShowDetails }) => {
+}> = ({ item, onClose, buttonRect, onAutoFetch, onRefreshItem, onRemoveItem, onOpenSeoSettings, onValidateSeo, onShowDetails }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const [copiedAction, setCopiedAction] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -238,13 +241,47 @@ const ActionsDropdown: React.FC<{
 
   const itemUrl = item.url.startsWith('http') ? item.url : `${window.location.origin}${item.url}`;
 
-  // Smart dropdown positioning to prevent clipping off viewport bottom
-  let top = buttonRect ? buttonRect.bottom + 6 : 0;
-  const dropdownHeight = 310;
-  if (buttonRect && buttonRect.bottom + dropdownHeight > window.innerHeight) {
-    top = Math.max(10, buttonRect.top - dropdownHeight - 6);
-  }
-  const right = buttonRect ? Math.max(16, window.innerWidth - buttonRect.right) : 16;
+  // Measure actual height & position dropdown to never clip off-screen
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+  useLayoutEffect(() => {
+    const update = () => {
+      if (!buttonRect) return;
+      const dw = 240;
+      const gap = 6;
+      const h = menuRef.current?.offsetHeight || 380;
+
+      const spaceBelow = window.innerHeight - buttonRect.bottom - gap;
+      const spaceAbove = buttonRect.top - gap;
+
+      let top: number;
+      let left: number;
+
+      if (spaceBelow >= h + 8) {
+        top = buttonRect.bottom + gap;
+      } else if (spaceAbove >= h + 8) {
+        top = buttonRect.top - h - gap;
+      } else {
+        top = spaceBelow >= spaceAbove
+          ? buttonRect.bottom + gap
+          : Math.max(8, buttonRect.top - h - gap);
+      }
+
+      left = Math.max(16, buttonRect.left);
+      if (left + dw + 16 > window.innerWidth) {
+        left = Math.max(16, window.innerWidth - dw - 16);
+      }
+
+      setPos({ top, left });
+    };
+
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [buttonRect]);
 
   const handleCopyUrl = (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -333,7 +370,7 @@ const ActionsDropdown: React.FC<{
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className="fixed z-[9999] w-60 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-150 text-slate-800"
-      style={{ top, right }}
+      style={{ top: pos.top, left: pos.left }}
     >
       <div className="px-3 py-2 border-b border-slate-100 mb-1">
         <p className="text-[11px] font-bold text-slate-900 truncate">{item.title}</p>
@@ -460,6 +497,19 @@ const ActionsDropdown: React.FC<{
         <RefreshCw className={`w-4 h-4 text-slate-400 ${busyAction === 'refresh' ? 'animate-spin' : ''}`} />
         <span>{busyAction === 'refresh' ? 'Refreshing...' : 'Refresh score'}</span>
       </button>
+
+      <div className="border-t border-slate-100 my-1"></div>
+
+      {/* 8. Remove from inventory */}
+      <button
+        type="button"
+        onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); if (onRemoveItem) onRemoveItem(item); }}
+        onClick={(e) => { e.stopPropagation(); onClose(); if (onRemoveItem) onRemoveItem(item); }}
+        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors flex items-center gap-2.5 cursor-pointer"
+      >
+        <Trash2 className="w-4 h-4 text-red-500" />
+        <span>Remove from inventory</span>
+      </button>
     </div>,
     document.body
   );
@@ -473,6 +523,7 @@ const ContentMatrixSection: React.FC<Props> = ({
   isAutoFetching,
   inventoryCategories = [],
   onRefreshItem,
+  onRemoveItem,
   onUpdateKeywords,
   onSaveSeoSettings,
   onValidateComplete,
@@ -521,15 +572,9 @@ const ContentMatrixSection: React.FC<Props> = ({
     }).length;
   }, [items]);
 
-  // Categories & tab options (filtering out any category tabs after 'Blog')
+  // Categories & tab options
   const categoryTabs = useMemo(() => {
     const cats = inventoryCategories ?? [];
-    const blogIdx = cats.findIndex(
-      (c) => c.id.toLowerCase().includes('blog') || c.label.toLowerCase().includes('blog')
-    );
-    if (blogIdx !== -1) {
-      return cats.slice(0, blogIdx + 1);
-    }
     return cats.filter(
       (c) => !['account', 'admin', 'system'].includes(c.id.toLowerCase())
     );
@@ -948,6 +993,7 @@ const ContentMatrixSection: React.FC<Props> = ({
                           buttonRect={menuButtonRect}
                           onAutoFetch={onAutoFetch}
                           onRefreshItem={onRefreshItem}
+                          onRemoveItem={onRemoveItem}
                           onOpenSeoSettings={(i) => setSeoSettingsItem(i)}
                           onValidateSeo={(i) => setValidateSeoItem(i)}
                           onShowDetails={(i) => setDetailsItem(i)}
@@ -1061,6 +1107,7 @@ const ContentMatrixSection: React.FC<Props> = ({
                         buttonRect={menuButtonRect}
                         onAutoFetch={onAutoFetch}
                         onRefreshItem={onRefreshItem}
+                        onRemoveItem={onRemoveItem}
                         onOpenSeoSettings={(i) => setSeoSettingsItem(i)}
                         onValidateSeo={(i) => setValidateSeoItem(i)}
                         onShowDetails={(i) => setDetailsItem(i)}

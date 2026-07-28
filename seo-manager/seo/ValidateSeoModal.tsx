@@ -42,6 +42,14 @@ function parseKeywordsFromOgTags(ogTags: { property: string; content: string }[]
   return (ogTags ?? []).filter(t => t.property === 'article:tag').map(t => t.content);
 }
 
+function contentItemPath(url: string): string {
+  try {
+    return new URL(url, PUBLIC_BASE_URL).pathname.replace(/\/$/, '') || '/';
+  } catch {
+    return (url.startsWith('/') ? url : `/${url}`).replace(/\/$/, '') || '/';
+  }
+}
+
 function validatorResponseToRenderedSeo(data: ValidatorResponse): RenderedSeoData {
   const seo = data.seo;
   if (!seo) {
@@ -169,6 +177,15 @@ const ValidateSeoModal: React.FC<Props> = ({ item, blogs, properties, onClose, o
         return;
       }
 
+      if (result.httpStatus && result.httpStatus >= 400) {
+        const statusMessage = result.httpStatus === 429
+          ? 'The public website rate-limited the validator. Wait a few minutes, then retry.'
+          : `The public website returned HTTP ${result.httpStatus}.`;
+        setFetchError(statusMessage);
+        setLoading(false);
+        return;
+      }
+
       if (!result.renderedHtml || result.renderedHtml.length < 50) {
         setFetchError(`Could not retrieve public page. Received empty response (${result.renderedHtml?.length || 0} chars) from ${requestedUrl}`);
         setLoading(false);
@@ -181,8 +198,14 @@ const ValidateSeoModal: React.FC<Props> = ({ item, blogs, properties, onClose, o
       const foundProperty = item.contentType === 'property'
         ? properties.find(p => p.id === item.contentId || item.url.includes(p.seo?.slug || ''))
         : null;
+      const itemPath = contentItemPath(item.url);
       const foundBlog = !foundProperty
-        ? blogs.find(b => b.id === item.contentId || item.url.includes(b.slug))
+        ? blogs.find(b =>
+            b.id === item.contentId ||
+            item.id.includes(b.id) ||
+            item.url.includes(b.slug) ||
+            Boolean(b.pageType && itemPath === `/${b.pageType}`)
+          )
         : null;
       if (foundProperty) {
         comparisonResult = compareSeoWithFallback('property', foundProperty, rendered, requestedUrl);

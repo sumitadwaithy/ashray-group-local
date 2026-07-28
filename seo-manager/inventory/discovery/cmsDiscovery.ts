@@ -27,6 +27,7 @@ export function discoverFromCms(
   }
 
   for (const b of blogs) {
+    if (b.trashedAt || b.deleted) continue;
     const isLegal = !!b.pageType;
     const url = normalizePath(
       b.publicUrl || (isLegal ? `/${b.pageType}` : `/blog/${b.slug}`)

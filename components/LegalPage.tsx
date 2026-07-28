@@ -22,6 +22,11 @@ const LEGAL_TITLES: Record<LegalPageType, string> = {
 
 function buildLegalSeo(page: { seo?: SeoMetadata; title?: string; slug?: string; pageType?: string }): SeoMetadata {
   const seo = page.seo || {} as SeoMetadata;
+  const legacySeo = seo as SeoMetadata & {
+    canonical?: string;
+    keywords?: string[] | string;
+    schema?: string;
+  };
   const title = page.title || '';
   const slug = page.slug || 'legal-page';
   const type = page.pageType as LegalPageType | undefined;
@@ -31,9 +36,19 @@ function buildLegalSeo(page: { seo?: SeoMetadata; title?: string; slug?: string;
 
   const metaTitle = seo.metaTitle || label;
   const metaDescription = seo.metaDescription || `${label} - Ashray Group`;
-  const canonicalUrl = seo.canonicalUrl || defaultUrl;
+  const rawCanonical = seo.canonicalUrl || legacySeo.canonical || defaultUrl;
+  const canonicalUrl = rawCanonical.startsWith('http')
+    ? rawCanonical
+    : buildPublicUrl(rawCanonical.startsWith('/') ? rawCanonical : `/${rawCanonical}`);
   const robots = seo.robots || 'index, follow';
-  const focusKeywords = seo.focusKeywords?.length ? seo.focusKeywords : [label.toLowerCase(), 'ashray group', 'legal'];
+  const legacyKeywords = legacySeo.keywords;
+  const focusKeywords = seo.focusKeywords?.length
+    ? seo.focusKeywords
+    : Array.isArray(legacyKeywords)
+    ? legacyKeywords
+    : typeof legacyKeywords === 'string' && legacyKeywords.trim()
+    ? legacyKeywords.split(',').map(k => k.trim()).filter(Boolean)
+    : [label.toLowerCase(), 'ashray group', 'legal'];
   const ogTitle = seo.ogTitle || metaTitle;
   const ogDescription = seo.ogDescription || metaDescription;
   const ogImage = (seo.ogImage && !seo.ogImage.startsWith('data:')) ? seo.ogImage : defaultOgImage;
@@ -41,7 +56,7 @@ function buildLegalSeo(page: { seo?: SeoMetadata; title?: string; slug?: string;
   const twitterTitle = seo.twitterTitle || ogTitle;
   const twitterDescription = seo.twitterDescription || ogDescription;
   const twitterImage = (seo.twitterImage && !seo.twitterImage.startsWith('data:')) ? seo.twitterImage : ogImage;
-  const structuredData = seo.structuredData || JSON.stringify({
+  const structuredData = seo.structuredData || legacySeo.schema || JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: metaTitle,

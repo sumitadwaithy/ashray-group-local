@@ -12,7 +12,27 @@ function isBase64(value: string): boolean {
 }
 
 function defaultOgImage(): string {
-  return `${buildPublicUrl('')}/og-default.jpg`;
+  return buildPublicUrl('/og-default.jpg');
+}
+
+function resolveCanonical(value: string | undefined, fallback: string): string {
+  const raw = value || fallback;
+  return raw.startsWith('http')
+    ? raw
+    : buildPublicUrl(raw.startsWith('/') ? raw : `/${raw}`);
+}
+
+function resolveKeywords(
+  focusKeywords: string[] | undefined,
+  legacyKeywords: string[] | string | undefined,
+  fallback: string[]
+): string[] {
+  if (focusKeywords?.length) return focusKeywords;
+  if (Array.isArray(legacyKeywords) && legacyKeywords.length) return legacyKeywords;
+  if (typeof legacyKeywords === 'string' && legacyKeywords.trim()) {
+    return legacyKeywords.split(',').map(k => k.trim()).filter(Boolean);
+  }
+  return fallback;
 }
 
 function generateWebPageSchema(meta: { metaTitle: string; metaDescription: string; canonicalUrl: string }): string {
@@ -29,12 +49,17 @@ function fillBlogDefaults(
   seo: Partial<SeoMetadata>,
   blog: BlogPost
 ): SeoMetadata {
+  const legacySeo = seo as Partial<SeoMetadata> & {
+    canonical?: string;
+    keywords?: string[] | string;
+    schema?: string;
+  };
   const url = blog.publicUrl || buildPublicUrl(blog.pageType ? `/${blog.pageType}` : `/blog/${blog.slug}`);
   const excerpt = blog.excerpt || blog.content.replace(/<[^>]*>/g, '').slice(0, 160);
 
   const metaTitle = seo.metaTitle || blog.title;
   const metaDescription = seo.metaDescription || excerpt || `${blog.title} - Ashray Group`;
-  const canonicalUrl = seo.canonicalUrl || url;
+  const canonicalUrl = resolveCanonical(seo.canonicalUrl || legacySeo.canonical, url);
   const robots = seo.robots || 'index, follow';
 
   const ogTitle = seo.ogTitle || metaTitle;
@@ -48,9 +73,9 @@ function fillBlogDefaults(
   let twitterImage = seo.twitterImage || ogImage;
   if (isBase64(twitterImage)) twitterImage = defaultOgImage();
 
-  const focusKeywords = (seo.focusKeywords?.length ? seo.focusKeywords : [blog.title.toLowerCase()]);
+  const focusKeywords = resolveKeywords(seo.focusKeywords, legacySeo.keywords, [blog.title.toLowerCase()]);
 
-  let structuredData = seo.structuredData || '';
+  let structuredData = seo.structuredData || legacySeo.schema || '';
   if (!structuredData) {
     structuredData = generateWebPageSchema({ metaTitle, metaDescription, canonicalUrl });
   }
@@ -76,12 +101,17 @@ function fillPropertyDefaults(
   seo: Partial<SeoMetadata>,
   property: Property
 ): SeoMetadata {
+  const legacySeo = seo as Partial<SeoMetadata> & {
+    canonical?: string;
+    keywords?: string[] | string;
+    schema?: string;
+  };
   const url = property.publicUrl || buildPublicUrl(`/property/${property.seo?.slug || property.id}`);
   const excerpt = (property.description || '').slice(0, 160);
 
   const metaTitle = seo.metaTitle || property.title;
   const metaDescription = seo.metaDescription || excerpt || `${property.title} - Ashray Group`;
-  const canonicalUrl = seo.canonicalUrl || url;
+  const canonicalUrl = resolveCanonical(seo.canonicalUrl || legacySeo.canonical, url);
   const robots = seo.robots || 'index, follow';
 
   const ogTitle = seo.ogTitle || metaTitle;
@@ -95,9 +125,9 @@ function fillPropertyDefaults(
   let twitterImage = seo.twitterImage || ogImage;
   if (isBase64(twitterImage)) twitterImage = defaultOgImage();
 
-  const focusKeywords = (seo.focusKeywords?.length ? seo.focusKeywords : [property.title.toLowerCase()]);
+  const focusKeywords = resolveKeywords(seo.focusKeywords, legacySeo.keywords, [property.title.toLowerCase()]);
 
-  let structuredData = seo.structuredData || '';
+  let structuredData = seo.structuredData || legacySeo.schema || '';
   if (!structuredData) {
     structuredData = generateWebPageSchema({ metaTitle, metaDescription, canonicalUrl });
   }

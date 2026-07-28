@@ -22,7 +22,7 @@ const { properties, blogs } = useData();
 
 const featuredBlogPosts = useMemo(() => {
   const published = blogs.filter(
-    p => p.status === PublishStatus.PUBLISHED && !p.pageType
+    p => p.status === PublishStatus.PUBLISHED && !p.pageType && !p.trashedAt && !p.deleted
   );
 
   const featured = published.filter(

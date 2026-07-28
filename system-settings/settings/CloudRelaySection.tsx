@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Globe, Activity, RefreshCw, AlertTriangle, Check } from 'lucide-react';
 import { useData, invalidateBackendUrl, resolveBackendUrl } from '../../contexts/DataContext';
 import { getBackendUrl, setBackendUrl } from '../../utils/backendUrl';
+import { fetchWebsiteSettings, saveWebsiteSettings } from '../../services/websiteCms';
 
 const CloudRelaySection: React.FC = () => {
   const { pullFromCloud } = useData();
@@ -15,6 +16,16 @@ const CloudRelaySection: React.FC = () => {
   const [activeBackendUrl, setActiveBackendUrl] = useState<string>('');
   const [autoSync, setAutoSync] = useState(localStorage.getItem("ashray_auto_sync") === "true");
 
+  useEffect(() => {
+    fetchWebsiteSettings().then((settings) => {
+      if (settings?.backendUrl) {
+        setBackendUrlState(settings.backendUrl);
+        setBackendUrl(settings.backendUrl);
+        invalidateBackendUrl();
+      }
+    }).catch(() => {});
+  }, []);
+
   const handleChange = (key: string, value: any) => {
     if (key === "backendUrl") {
       setBackendUrlState(value);
@@ -24,6 +35,12 @@ const CloudRelaySection: React.FC = () => {
     if (key === "autoSync") {
       setAutoSync(value);
       localStorage.setItem("ashray_auto_sync", value ? "true" : "false");
+    }
+  };
+
+  const handleVpsUrlBlur = async () => {
+    if (backendUrl) {
+      await saveWebsiteSettings({ branding: {}, contact: {}, seo: {}, backendUrl } as any);
     }
   };
 
@@ -145,12 +162,13 @@ const CloudRelaySection: React.FC = () => {
               <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">REST API Endpoint</label>
               <input
                 type="text"
-                placeholder="https://ashray-backend.onrender.com"
+                placeholder="https://your-vps-domain.com"
                 value={backendUrl}
                 onChange={(e) => handleChange('backendUrl', e.target.value)}
+                onBlur={handleVpsUrlBlur}
                 className="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-all duration-150 font-mono bg-white border-slate-200 text-slate-800 hover:border-slate-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/10"
               />
-              <p className="text-[10px] text-slate-400 italic">Example: https://ashray-backend.onrender.com</p>
+              <p className="text-[10px] text-slate-400 italic">Example: https://your-vps-domain.com</p>
               {activeBackendUrl && (
                 <p className="text-[10px] text-slate-500 font-mono break-all">Active now: {activeBackendUrl}</p>
               )}
